@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReadMee</string>
+
+    <string name="notification_channel_name">Playback</string>
+    <string name="notification_channel_description">Controls for the book you are listening to</string>
+    <string name="import_channel_name">Importing books</string>
+    <string name="import_channel_description">Progress while PDFs are prepared for listening</string>
+
+    <string name="notification_reading">Listening</string>
+    <string name="notification_finished">Finished</string>
+    <string name="notification_chapter_progress">Chapter %1$d of %2$d</string>
+
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_rewind">Previous sentence</string>
+    <string name="action_forward">Next sentence</string>
+    <string name="action_next">Next chapter</string>
+
+    <string name="import_in_progress">Preparing your book</string>
+    <string name="import_preparing">Opening file…</string>
+    <string name="import_done_title">Ready to listen</string>
+    <string name="import_failed_title">Couldn\'t import %1$s</string>
+</resources>
