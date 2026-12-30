@@ -37,6 +37,9 @@ section{padding-top:clamp(4.5rem,10vw,8rem)}
 h2{font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.2;letter-spacing:-.015em;font-weight:500;margin-bottom:1.25rem;text-wrap:balance}
 section p{max-width:38rem}
 section p+p{margin-top:1.1rem}
+.shots{list-style:none;padding:0;margin-top:clamp(3rem,6vw,4.5rem);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2.5vw,2rem)}
+.shots img{display:block;width:100%;height:auto}
+.shots p{font-size:1rem;line-height:1.4;color:var(--soft);margin-top:.9rem}
 .langs{list-style:none;padding:0;margin-top:2rem;display:flex;flex-wrap:wrap;gap:.35rem 1.4rem;font-size:clamp(1.25rem,2.5vw,1.7rem);line-height:1.5;color:var(--soft)}
 pre{background:var(--deep);padding:1.25rem 1.5rem;margin:1.75rem 0;overflow-x:auto;border-radius:.5rem;font:1rem/1.7 ui-monospace,Menlo,Consolas,monospace;max-width:42rem}
 .s{cursor:pointer;border-radius:.15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -51,7 +54,7 @@ pre{background:var(--deep);padding:1.25rem 1.5rem;margin:1.75rem 0;overflow-x:au
 .controls svg{width:1.4rem;height:1.4rem;fill:currentColor}
 #status{flex:1;min-width:0;margin-left:.75rem;font-size:1rem;line-height:1.35;color:var(--soft)}
 .no-js .player,.no-js .start{display:none}
-@media(max-width:52rem){.page{display:block;padding-top:1.5rem}aside{position:static}nav{display:none}.brand{margin-bottom:3rem}#status{font-size:.875rem}}
+@media(max-width:52rem){.page{display:block;padding-top:1.5rem}aside{position:static}nav{display:none}.shots{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*clamp(1.25rem,5vw,4rem));padding-inline:clamp(1.25rem,5vw,4rem);scroll-padding-inline:1.25rem}.shots li{flex:0 0 min(68vw,17rem);scroll-snap-align:start}.brand{margin-bottom:3rem}#status{font-size:.875rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -74,6 +77,11 @@ pre{background:var(--deep);padding:1.25rem 1.5rem;margin:1.75rem 0;overflow-x:au
     <p class="lead" data-read>ReadMee is an Android app that turns PDFs and EPUBs into audio. It speaks in a natural voice, and it does the work on your phone.</p>
     <div class="act"><button class="start" id="start">Read this page to me</button><a href="https://github.com/sayedshaun/readmee">View the code on GitHub</a></div>
     <p class="note">This page uses your browser’s built-in voice. The app has its own, which sounds different.</p>
+    <ul class="shots" tabindex="0" aria-label="App screenshots">
+      <li><img src="screenshots/player.webp" width="720" height="1600" alt="ReadMee playing Alice’s Adventures in Wonderland with the current sentence highlighted"><p>The player marks the sentence it’s reading.</p></li>
+      <li><img src="screenshots/library.webp" width="720" height="1600" alt="ReadMee library with a book to continue and covers of four books"><p>The library keeps your place in each book.</p></li>
+      <li><img src="screenshots/contents.webp" width="720" height="1600" alt="Chapter list of Alice’s Adventures in Wonderland with a time beside each chapter"><p>Contents show how long each chapter takes.</p></li>
+    </ul>
   </header>
   <section id="follow" data-chapter>
     <h2 data-read>Follow along, or put the phone away.</h2>
