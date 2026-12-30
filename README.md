@@ -1,18 +1,31 @@
 <div align="center">
-  <img src="docs/icon.svg" width="96" alt="">
+  <img src="docs/icon.svg" width="120" alt="">
   <h1>ReadMee</h1>
-  <p>An Android app that reads your PDFs and EPUBs aloud, on your phone.</p>
-  <p><a href="https://sayedshaun.github.io/readmee/">Website</a></p>
+  <p><strong>An Android app that reads your PDFs and EPUBs aloud, on your phone.</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/Android-8.0%2B-2E4374?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0 or newer">
+    <img src="https://img.shields.io/badge/Kotlin-2.0-2E4374?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.0">
+    <img src="https://img.shields.io/badge/Jetpack_Compose-2E4374?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/voices-10-94560F?style=flat-square" alt="10 voices">
+    <img src="https://img.shields.io/badge/languages-31-94560F?style=flat-square" alt="31 languages">
+    <img src="https://img.shields.io/badge/speech-on--device-94560F?style=flat-square" alt="On-device speech">
+    <img src="https://img.shields.io/badge/account-not_needed-94560F?style=flat-square" alt="No account needed">
+  </p>
+  <p><a href="https://sayedshaun.github.io/readmee/"><strong>Visit the website</strong></a> &nbsp;•&nbsp; <a href="#features">Features</a> &nbsp;•&nbsp; <a href="#build">Build</a></p>
 </div>
 
 ## Features
 
-- Reads PDFs, scanned PDFs and EPUBs
-- 10 natural voices in 31 languages, detected automatically
-- Highlights each sentence as it's read; tap any line to jump there
-- Plays in the background, with lock screen and headphone controls
-- 0.5× to 3× speed, sleep timer and chapters
-- Remembers your place in every book
+| | |
+| --- | --- |
+| 📚 **Any book** | Reads PDFs, scanned PDFs and EPUBs |
+| 🗣️ **Natural voices** | 10 voices in 31 languages, detected automatically |
+| ✨ **Follow along** | Highlights each sentence as it's read; tap any line to jump there |
+| 🎧 **Background listening** | Lock screen, headphone and Bluetooth controls |
+| ⏱️ **Your pace** | 0.5× to 3× speed, chapters and a sleep timer |
+| 🔖 **Never lose your place** | Every book resumes where you stopped |
 
 Speech and text recognition run on the device, with no account needed. ReadMee downloads the voice once (about 145 MB), and text recognition when you first add a scanned PDF (about 31 MB or more, depending on the script). After that, it works offline.
 
