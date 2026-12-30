@@ -57,6 +57,12 @@ val OnErrorContainerDark = Color(0xFFF9DEDC)
 
 /** Generated covers: muted, book-cloth hues. */
 val CoverPalette = listOf(
-    Color(0xFF2E4374), Color(0xFF3F5B4C), Color(0xFF7A3E3A), Color(0xFF5B4A73),
-    Color(0xFF8A5A1F), Color(0xFF2F5D6B), Color(0xFF4B4E57), Color(0xFF6E3F5C),
+    Color(0xFF2E4374),
+    Color(0xFF3F5B4C),
+    Color(0xFF7A3E3A),
+    Color(0xFF5B4A73),
+    Color(0xFF8A5A1F),
+    Color(0xFF2F5D6B),
+    Color(0xFF4B4E57),
+    Color(0xFF6E3F5C),
 )

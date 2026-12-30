@@ -24,6 +24,8 @@ import com.readmee.app.text.LanguageDetector
 import com.readmee.app.tts.TextChunk
 import com.readmee.app.tts.TextChunker
 import com.readmee.app.tts.TextToSpeechEngine
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +42,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 
 enum class PlayerStatus { Idle, Loading, Buffering, Playing, Paused, Completed, Error }
 
@@ -77,8 +77,11 @@ data class PlayerState(
         get() = (currentChapter?.startChar ?: 0L) + (currentChunk?.start ?: 0)
 
     val bookProgress: Float
-        get() = if (status == PlayerStatus.Completed) 1f
-        else totalChars.takeIf { it > 0 }?.let { positionChars.toFloat() / it } ?: 0f
+        get() = if (status == PlayerStatus.Completed) {
+            1f
+        } else {
+            totalChars.takeIf { it > 0 }?.let { positionChars.toFloat() / it } ?: 0f
+        }
 
     val chapterProgress: Float
         get() = currentChapter?.length?.takeIf { it > 0 }?.let { (currentChunk?.start ?: 0).toFloat() / it } ?: 0f
@@ -88,7 +91,9 @@ data class PlayerState(
         val cps = LanguageDetector.charsPerSecond(language) * speed
         val remaining = if (inChapterOnly) {
             (currentChapter?.length ?: 0) - (currentChunk?.start ?: 0).toLong()
-        } else totalChars - positionChars
+        } else {
+            totalChars - positionChars
+        }
         return (remaining.coerceAtLeast(0) / cps).toLong()
     }
 }
@@ -127,14 +132,18 @@ class PlaybackEngine(
 
     private var session: Job? = null
     private var sessionId = 0
+
     /** Set when the open book is in a language no voice can speak; play() then explains why. */
     @Volatile private var unspeakable: String? = null
+
     /** Each chapter's detected language, so a mixed-language book switches voice language per chapter. */
     @Volatile private var chapterLanguages: List<String> = emptyList()
     private val paused = MutableStateFlow(false)
 
     @Volatile private var track: AudioTrack? = null
+
     @Volatile private var framesWritten = 0L
+
     @Volatile private var producerDone = false
     private val marks = ArrayList<Mark>()
 
@@ -169,15 +178,13 @@ class PlaybackEngine(
      * Keeps the current session when the book is already loaded and no
      * position is requested.
      */
-    suspend fun load(
-        bookId: String,
-        autoplay: Boolean = false,
-        chapterIndex: Int? = null,
-        charOffset: Int = 0,
-    ) {
+    suspend fun load(bookId: String, autoplay: Boolean = false, chapterIndex: Int? = null, charOffset: Int = 0) {
         if (_state.value.bookId == bookId && _state.value.status != PlayerStatus.Error) {
-            if (chapterIndex != null) seekTo(chapterIndex, charOffset, forcePlay = autoplay)
-            else if (autoplay) play()
+            if (chapterIndex != null) {
+                seekTo(chapterIndex, charOffset, forcePlay = autoplay)
+            } else if (autoplay) {
+                play()
+            }
             return
         }
         stopSession()
@@ -188,8 +195,12 @@ class PlaybackEngine(
         val loaded = book?.let { repository.getChapters(bookId) }.orEmpty()
         if (book == null || loaded.isEmpty()) {
             _state.update {
-                PlayerState(voice = it.voice, speed = it.speed, status = PlayerStatus.Error,
-                    error = "This book has no readable text.")
+                PlayerState(
+                    voice = it.voice,
+                    speed = it.speed,
+                    status = PlayerStatus.Error,
+                    error = "This book has no readable text.",
+                )
             }
             return
         }
@@ -218,7 +229,10 @@ class PlaybackEngine(
         val language = detected.takeIf { LanguageDetector.isSupported(it) } ?: "en"
         unspeakable = detected.takeIf { LanguageDetector.isUnspeakable(it) }
         chapterLanguages = withContext(Dispatchers.Default) {
-            loaded.map { c -> LanguageDetector.detect(c.content, fallback = language).takeIf { LanguageDetector.isSupported(it) } ?: language }
+            loaded.map { c ->
+                LanguageDetector.detect(c.content, fallback = language).takeIf { LanguageDetector.isSupported(it) }
+                    ?: language
+            }
         }
         if (detected != book.language) scope.launch { repository.setLanguage(book.id, detected) }
 
@@ -299,7 +313,8 @@ class PlaybackEngine(
         var chapter = s.chapterIndex
         var chunk = s.chunkIndex
         if (delta < 0 && elapsedInCurrentChunkMs() > RESTART_CHUNK_AFTER_MS) {
-            seekToChunk(chapter, chunk); return
+            seekToChunk(chapter, chunk)
+            return
         }
         chunk += delta
         while (chunk < 0 && chapter > 0) {
@@ -322,8 +337,11 @@ class PlaybackEngine(
     fun previousChapter() {
         val s = _state.value
         // Like a music player: restart the chapter unless we're at its very start.
-        if (s.chunkIndex > 1 || s.chapterIndex == 0) seekToChunk(s.chapterIndex, 0)
-        else seekToChunk(s.chapterIndex - 1, 0)
+        if (s.chunkIndex > 1 || s.chapterIndex == 0) {
+            seekToChunk(s.chapterIndex, 0)
+        } else {
+            seekToChunk(s.chapterIndex - 1, 0)
+        }
     }
 
     fun seekTo(chapter: Int, charOffset: Int, forcePlay: Boolean = false) {
@@ -337,8 +355,11 @@ class PlaybackEngine(
         stopSession()
         showPosition(chapter, chunk.coerceIn(0, (chunksFor(chapter).size - 1).coerceAtLeast(0)))
         saveNow()
-        if (wasPlaying || forcePlay) play()
-        else _state.update { it.copy(status = PlayerStatus.Paused) }
+        if (wasPlaying || forcePlay) {
+            play()
+        } else {
+            _state.update { it.copy(status = PlayerStatus.Paused) }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -369,8 +390,11 @@ class PlaybackEngine(
         val s = _state.value
         val wasPlaying = s.isPlaying
         stopSession()
-        if (wasPlaying) startSession(s.chapterIndex, s.chunkIndex)
-        else _state.update { it.copy(status = PlayerStatus.Paused) }
+        if (wasPlaying) {
+            startSession(s.chapterIndex, s.chunkIndex)
+        } else {
+            _state.update { it.copy(status = PlayerStatus.Paused) }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -420,7 +444,10 @@ class PlaybackEngine(
         unspeakable?.let { code ->
             val name = java.util.Locale.forLanguageTag(code).displayLanguage.ifBlank { code }
             _state.update {
-                it.copy(status = PlayerStatus.Error, error = "The voices can't read $name yet. They speak 31 languages; $name isn't one of them.")
+                it.copy(
+                    status = PlayerStatus.Error,
+                    error = "The voices can't read $name yet. They speak 31 languages; $name isn't one of them.",
+                )
             }
             return
         }
@@ -457,7 +484,12 @@ class PlaybackEngine(
         session = null
         paused.value = false
         // Silence immediately; the writer releases the track on its own thread.
-        track?.let { runCatching { it.pause(); it.flush() } }
+        track?.let {
+            runCatching {
+                it.pause()
+                it.flush()
+            }
+        }
         track = null
     }
 
@@ -480,13 +512,7 @@ class PlaybackEngine(
         tracker.cancel()
     }
 
-    private suspend fun produce(
-        startChapter: Int,
-        startChunk: Int,
-        voice: TtsVoice,
-        language: String,
-        out: Channel<Segment>,
-    ) {
+    private suspend fun produce(startChapter: Int, startChunk: Int, voice: TtsVoice, language: String, out: Channel<Segment>) {
         var failures = 0
         var sampleRate = 44_100
         try {
@@ -551,7 +577,11 @@ class PlaybackEngine(
 
     private fun release(t: AudioTrack) {
         if (track === t) track = null
-        runCatching { t.pause(); t.flush(); t.release() }
+        runCatching {
+            t.pause()
+            t.flush()
+            t.release()
+        }
     }
 
     /** Waits until everything written has actually been heard. */
@@ -727,12 +757,14 @@ class PlaybackEngine(
                     play()
                 }
             }
+
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 if (_state.value.isPlaying) {
                     resumeOnFocusGain = true
                     pause()
                 }
             }
+
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasFocus = false
                 resumeOnFocusGain = false
@@ -770,7 +802,8 @@ class PlaybackEngine(
     private fun registerNoisyReceiver() {
         if (noisyRegistered) return
         ContextCompat.registerReceiver(
-            context, noisyReceiver,
+            context,
+            noisyReceiver,
             IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )

@@ -20,12 +20,7 @@ import java.util.Locale
 
 /** Three animated bars signalling "now playing"; static when [animating] is false. */
 @Composable
-fun EqualizerIcon(
-    animating: Boolean,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
-    size: Dp = 16.dp,
-) {
+fun EqualizerIcon(animating: Boolean, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, size: Dp = 16.dp) {
     val transition = rememberInfiniteTransition(label = "eq")
     val bars = listOf(520, 380, 640).mapIndexed { i, duration ->
         transition.animateFloat(
@@ -56,7 +51,9 @@ fun formatDuration(seconds: Long): String {
     val minutes = (seconds + 30) / 60
     return when {
         seconds < 90 -> "1 min"
+
         minutes < 60 -> "$minutes min"
+
         else -> {
             val h = minutes / 60
             val m = minutes % 60

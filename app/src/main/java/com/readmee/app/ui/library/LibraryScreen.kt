@@ -1,16 +1,13 @@
 package com.readmee.app.ui.library
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.material.icons.outlined.DocumentScanner
-import com.readmee.app.pdf.ImportStage
-import com.readmee.app.service.describe
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,14 +38,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.TextSnippet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.automirrored.outlined.TextSnippet
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -87,14 +85,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,9 +100,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readmee.app.data.model.Book
+import com.readmee.app.pdf.ImportStage
 import com.readmee.app.playback.PlayerState
 import com.readmee.app.service.ImportEvent
 import com.readmee.app.service.ImportProgress
+import com.readmee.app.service.describe
 import com.readmee.app.text.LanguageDetector
 import com.readmee.app.tts.ModelState
 import com.readmee.app.ui.components.BookCover
@@ -114,12 +114,7 @@ import com.readmee.app.ui.components.formatDuration
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(
-    viewModel: LibraryViewModel,
-    onAddPdf: () -> Unit,
-    onOpenBook: (String) -> Unit,
-    onOpenSettings: () -> Unit,
-) {
+fun LibraryScreen(viewModel: LibraryViewModel, onAddPdf: () -> Unit, onOpenBook: (String) -> Unit, onOpenSettings: () -> Unit) {
     val books by viewModel.books.collectAsStateWithLifecycle()
     val modelState by viewModel.modelState.collectAsStateWithLifecycle()
     val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
@@ -145,6 +140,7 @@ fun LibraryScreen(
                     )
                     if (result == SnackbarResult.ActionPerformed) onOpenBook(event.bookId)
                 }
+
                 is ImportEvent.Failed -> snackbar.showSnackbar(
                     message = "Couldn't import “${event.fileName}”. ${event.message}",
                     withDismissAction = true,
@@ -206,7 +202,13 @@ fun LibraryScreen(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             state = gridState,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = padding.calculateTopPadding() + 4.dp,
+                bottom =
+                    padding.calculateBottomPadding() + 96.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
             modifier = Modifier.fillMaxSize(),
@@ -233,14 +235,16 @@ fun LibraryScreen(
                 }
             }
             val gridBooks = if (hero != null && list.size == 1) emptyList() else list
-            if (gridBooks.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
-                    Text("All books", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    Text(
-                        "${list.size} ${if (list.size == 1) "book" else "books"}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            if (gridBooks.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
+                        Text("All books", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        Text(
+                            "${list.size} ${if (list.size == 1) "book" else "books"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             items(gridBooks, key = { it.id }) { book ->
@@ -262,9 +266,18 @@ fun LibraryScreen(
             book = book,
             isPlaying = book.id == player.bookId && player.isPlaying,
             onDismiss = { actionsFor = null },
-            onPlay = { viewModel.playOrPause(book.id); actionsFor = null },
-            onRename = { renaming = book; actionsFor = null },
-            onDelete = { deleting = book; actionsFor = null },
+            onPlay = {
+                viewModel.playOrPause(book.id)
+                actionsFor = null
+            },
+            onRename = {
+                renaming = book
+                actionsFor = null
+            },
+            onDelete = {
+                deleting = book
+                actionsFor = null
+            },
         )
     }
 
@@ -284,7 +297,10 @@ fun LibraryScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { viewModel.rename(book.id, title); renaming = null },
+                    onClick = {
+                        viewModel.rename(book.id, title)
+                        renaming = null
+                    },
                     enabled = title.isNotBlank(),
                 ) { Text("Save") }
             },
@@ -298,7 +314,10 @@ fun LibraryScreen(
             title = { Text("Remove this book?") },
             text = { Text("“${book.title}” and your listening position will be removed from this device.") },
             confirmButton = {
-                TextButton(onClick = { viewModel.delete(book.id); deleting = null }) {
+                TextButton(onClick = {
+                    viewModel.delete(book.id)
+                    deleting = null
+                }) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -313,13 +332,7 @@ fun LibraryScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ContinueListeningCard(
-    book: Book,
-    player: PlayerState,
-    onOpen: () -> Unit,
-    onLongPress: () -> Unit,
-    onPlayPause: () -> Unit,
-) {
+private fun ContinueListeningCard(book: Book, player: PlayerState, onOpen: () -> Unit, onLongPress: () -> Unit, onPlayPause: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     val loaded = player.bookId == book.id
     val playing = loaded && player.isPlaying
@@ -327,6 +340,7 @@ private fun ContinueListeningCard(
     val subtitle = when {
         loaded && player.currentChapter != null && player.chapters.size > 1 ->
             "Chapter ${player.chapterIndex + 1} of ${player.chapters.size} · ${player.currentChapter?.title}"
+
         else -> book.author ?: "${(progress * 100).toInt()}% listened"
     }
     val remaining = if (loaded) player.remainingSeconds() else estimateSeconds(book, 1f - progress, player.speed)
@@ -435,7 +449,7 @@ private fun BookTile(
                     onLongClick()
                 },
                 onLongClickLabel = "Book options",
-            )
+            ),
     ) {
         Box {
             BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
@@ -534,16 +548,23 @@ fun VoiceSetupCard(state: ModelState, onDownload: () -> Unit, modifier: Modifier
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (state.bytesTotal > 0) "${(state.progress * 100).toInt()}% · ${formatBytes(state.bytesDone)} of ${formatBytes(state.bytesTotal)}"
-                        else "Downloading…",
+                        if (state.bytesTotal >
+                            0
+                        ) {
+                            "${(state.progress * 100).toInt()}% · ${formatBytes(state.bytesDone)} of ${formatBytes(state.bytesTotal)}"
+                        } else {
+                            "Downloading…"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+
                 is ModelState.Failed -> {
                     Text(state.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = onDownload) { Text("Try again") }
                 }
+
                 else -> Button(onClick = onDownload) {
                     Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -568,7 +589,9 @@ private fun ImportCard(progress: ImportProgress) {
                 Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                AnimatedContent(stage::class, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) }, label = "stage") { kind ->
+                AnimatedContent(stage::class, transitionSpec = {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(220))
+                }, label = "stage") { kind ->
                     Icon(
                         when (kind) {
                             ImportStage.DownloadingOcr::class -> Icons.Outlined.CloudDownload
@@ -628,12 +651,7 @@ private fun ImportCard(progress: ImportProgress) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun EmptyLibrary(
-    modelState: ModelState,
-    onAddPdf: () -> Unit,
-    onDownloadModel: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun EmptyLibrary(modelState: ModelState, onAddPdf: () -> Unit, onDownloadModel: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxSize()
@@ -686,8 +704,16 @@ private fun EmptyLibrary(
         Spacer(Modifier.height(36.dp))
         Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Feature(Icons.Outlined.Lock, "Private and offline", "Text and speech are processed on your device.")
-            Feature(Icons.AutoMirrored.Outlined.TextSnippet, "Follow along", "The sentence being read is highlighted. Tap any line to jump there.")
-            Feature(Icons.Outlined.DocumentScanner, "Scans and EPUBs too", "Scanned pages are recognized on your phone; EPUBs open instantly.")
+            Feature(
+                Icons.AutoMirrored.Outlined.TextSnippet,
+                "Follow along",
+                "The sentence being read is highlighted. Tap any line to jump there.",
+            )
+            Feature(
+                Icons.Outlined.DocumentScanner,
+                "Scans and EPUBs too",
+                "Scanned pages are recognized on your phone; EPUBs open instantly.",
+            )
             Feature(Icons.Rounded.Bookmark, "Never lose your place", "Every book resumes exactly where you stopped.")
         }
         Spacer(Modifier.height(32.dp))
@@ -731,7 +757,17 @@ private fun BookActionsSheet(
             Column {
                 Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(book.author, if (book.chapterCount > 0) "${book.chapterCount} chapters" else null, formatBytes(book.fileSize))
+                    listOfNotNull(
+                        book.author,
+                        if (book.chapterCount >
+                            0
+                        ) {
+                            "${book.chapterCount} chapters"
+                        } else {
+                            null
+                        },
+                        formatBytes(book.fileSize),
+                    )
                         .joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

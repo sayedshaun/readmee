@@ -20,13 +20,7 @@ data class Book(
     val chapterCount: Int = 0,
 )
 
-data class Chapter(
-    val id: String,
-    val bookId: String,
-    val title: String,
-    val pageNumber: Int,
-    val content: String,
-)
+data class Chapter(val id: String, val bookId: String, val title: String, val pageNumber: Int, val content: String)
 
 data class PlaybackPosition(
     val bookId: String,
@@ -48,7 +42,8 @@ enum class TtsVoice(val id: Int, val displayName: String, val isFemale: Boolean)
     M2(6, "Ben", false),
     M3(7, "Caleb", false),
     M4(8, "Daniel", false),
-    M5(9, "Ethan", false);
+    M5(9, "Ethan", false),
+    ;
 
     val description: String get() = if (isFemale) "Female voice" else "Male voice"
 
@@ -64,9 +59,12 @@ object PlaybackSpeeds {
 
     fun label(speed: Float): String {
         val rounded = (speed * 100).toInt() / 100f
-        val text = if (rounded % 1f == 0f) rounded.toInt().toString()
-        else rounded.toString().trimEnd('0').trimEnd('.')
-        return "${text}×"
+        val text = if (rounded % 1f == 0f) {
+            rounded.toInt().toString()
+        } else {
+            rounded.toString().trimEnd('0').trimEnd('.')
+        }
+        return "$text×"
     }
 }
 
@@ -102,7 +100,8 @@ enum class TtsLanguage(val code: String, val displayName: String, val nativeName
     SWEDISH("sv", "Swedish", "Svenska"),
     TURKISH("tr", "Turkish", "Türkçe"),
     UKRAINIAN("uk", "Ukrainian", "Українська"),
-    VIETNAMESE("vi", "Vietnamese", "Tiếng Việt");
+    VIETNAMESE("vi", "Vietnamese", "Tiếng Việt"),
+    ;
 
     companion object {
         fun fromCode(code: String): TtsLanguage = entries.find { it.code == code } ?: ENGLISH

@@ -3,13 +3,13 @@ package com.readmee.app.ocr
 import android.content.Context
 import com.readmee.app.net.ResumableDownloader
 import com.readmee.app.net.SizeManifest
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
-import java.util.Locale
 
 /**
  * A text-recognition model for one family of writing systems (PaddleOCR, Apache-2.0).
@@ -18,15 +18,20 @@ import java.util.Locale
 enum class OcrScript(val id: String, val repo: String, val languages: Set<String>) {
     /** PP-OCRv6: Latin-script languages, Greek and Japanese. */
     STANDARD(
-        "standard", "PP-OCRv6_small_rec_onnx",
-        setOf("en", "es", "fr", "de", "it", "pt", "nl", "pl", "cs", "ro", "hu", "fi", "sv", "da",
-            "tr", "vi", "id", "el", "ja", "hr", "sk", "sl", "et", "lt", "lv"),
+        "standard",
+        "PP-OCRv6_small_rec_onnx",
+        setOf(
+            "en", "es", "fr", "de", "it", "pt", "nl", "pl", "cs", "ro", "hu", "fi", "sv", "da",
+            "tr", "vi", "id", "el", "ja", "hr", "sk", "sl", "et", "lt", "lv",
+        ),
     ),
+
     // Fallbacks in the order they're tried: by how many readers each serves.
     CYRILLIC("cyrillic", "cyrillic_PP-OCRv5_mobile_rec_onnx", setOf("ru", "uk", "bg")),
     ARABIC("arabic", "arabic_PP-OCRv5_mobile_rec_onnx", setOf("ar")),
     DEVANAGARI("devanagari", "devanagari_PP-OCRv5_mobile_rec_onnx", setOf("hi")),
-    KOREAN("korean", "korean_PP-OCRv5_mobile_rec_onnx", setOf("ko"));
+    KOREAN("korean", "korean_PP-OCRv5_mobile_rec_onnx", setOf("ko")),
+    ;
 
     companion object {
         /**
@@ -58,13 +63,13 @@ class OcrModels(context: Context) {
     private val lock = Mutex()
 
     private val _installed = MutableStateFlow(scan())
+
     /** Scripts whose models are fully downloaded. */
     val installed: StateFlow<Set<OcrScript>> = _installed.asStateFlow()
 
     private fun filesFor(script: OcrScript) = listOf(DETECTOR, recognizer(script), dictionary(script))
 
-    private fun scan(): Set<OcrScript> =
-        OcrScript.entries.filter { manifest.matches(dir, filesFor(it)) }.toSet()
+    private fun scan(): Set<OcrScript> = OcrScript.entries.filter { manifest.matches(dir, filesFor(it)) }.toSet()
 
     fun isInstalled(script: OcrScript) = script in _installed.value
 

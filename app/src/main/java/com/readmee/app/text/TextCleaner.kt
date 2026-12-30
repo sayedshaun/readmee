@@ -44,8 +44,7 @@ object TextCleaner {
         }
     }
 
-    private fun normalizeEdge(line: String) =
-        line.trim().lowercase().replace(Regex("""\d+"""), "#").replace(Regex("""\s+"""), " ")
+    private fun normalizeEdge(line: String) = line.trim().lowercase().replace(Regex("""\d+"""), "#").replace(Regex("""\s+"""), " ")
 
     /** Joins wrapped lines into paragraphs; paragraphs are separated by "\n\n". */
     fun toParagraphs(lines: List<String>): String {
@@ -70,16 +69,23 @@ object TextCleaner {
                 // (or is short, like a heading); otherwise it is layout noise.
                 if (current.isNotEmpty() &&
                     (sentenceEnd.containsMatchIn(prevLine) || prevLine.length < typical * 0.6f)
-                ) flush()
+                ) {
+                    flush()
+                }
                 continue
             }
             if (current.isEmpty()) {
-                current.append(line); prevLine = line; continue
+                current.append(line)
+                prevLine = line
+                continue
             }
             val shortFinishedLine = sentenceEnd.containsMatchIn(prevLine) && prevLine.length < typical * 0.72f
             val startsList = bulletStart.containsMatchIn(line)
             if (shortFinishedLine || startsList) {
-                flush(); current.append(line); prevLine = line; continue
+                flush()
+                current.append(line)
+                prevLine = line
+                continue
             }
             val last = current.last()
             val first = line.first()
@@ -88,11 +94,14 @@ object TextCleaner {
                     current.setLength(current.length - 1)
                     current.append(line)
                 }
+
                 last == '­' -> {
                     current.setLength(current.length - 1)
                     current.append(line)
                 }
+
                 isCjk(last) && isCjk(first) -> current.append(line)
+
                 else -> current.append(' ').append(line)
             }
             prevLine = line
@@ -111,11 +120,10 @@ object TextCleaner {
     }
 
     /** Text handed to the speech engine: strips symbols that would be read literally. */
-    fun forSpeech(text: String): String =
-        text.replace(Regex("""[•▪◦●■□|_~^]+"""), " ")
-            .replace(Regex("""\.{3,}"""), "…")
-            .replace(Regex("""\s+"""), " ")
-            .trim()
+    fun forSpeech(text: String): String = text.replace(Regex("""[•▪◦●■□|_~^]+"""), " ")
+        .replace(Regex("""\.{3,}"""), "…")
+        .replace(Regex("""\s+"""), " ")
+        .trim()
 
     fun isCjk(c: Char): Boolean {
         val block = Character.UnicodeBlock.of(c)

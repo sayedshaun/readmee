@@ -1,14 +1,14 @@
 package com.readmee.app.pdf
 
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class EpubTextExtractorTest {
 
@@ -17,9 +17,13 @@ class EpubTextExtractorTest {
     private fun epub(files: Map<String, String>, binary: Map<String, ByteArray> = emptyMap()): File {
         val file = File.createTempFile("test", ".epub").apply { deleteOnExit() }
         ZipOutputStream(file.outputStream()).use { zip ->
-            zip.putNextEntry(ZipEntry("mimetype")); zip.write("application/epub+zip".toByteArray()); zip.closeEntry()
+            zip.putNextEntry(ZipEntry("mimetype"))
+            zip.write("application/epub+zip".toByteArray())
+            zip.closeEntry()
             (files.mapValues { it.value.toByteArray() } + binary).forEach { (name, bytes) ->
-                zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry()
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
             }
         }
         return file
@@ -81,7 +85,8 @@ class EpubTextExtractorTest {
             val file = epub(
                 mapOf(
                     "META-INF/container.xml" to container,
-                    "META-INF/encryption.xml" to """<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+                    "META-INF/encryption.xml" to
+                        """<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
                         <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/>
                         <enc:CipherData><enc:CipherReference URI="OEBPS/text/part%201.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>""",
                     "OEBPS/content.opf" to opf,

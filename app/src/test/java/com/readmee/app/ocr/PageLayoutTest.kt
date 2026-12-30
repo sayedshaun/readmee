@@ -21,8 +21,12 @@ class PageLayoutTest {
         val out = PageLayout.toLines(lines.shuffled())
         assertEquals(
             listOf(
-                "The first paragraph starts here and", "continues on a second line.", "",
-                "An indented line starts a new paragraph", "that ends here.", "",
+                "The first paragraph starts here and",
+                "continues on a second line.",
+                "",
+                "An indented line starts a new paragraph",
+                "that ends here.",
+                "",
                 "After a gap, another paragraph.",
             ),
             out,

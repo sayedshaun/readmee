@@ -11,13 +11,13 @@ import com.readmee.app.pdf.OcrUnavailableException
 import com.readmee.app.pdf.ScannedPageReader
 import com.readmee.app.pdf.UnsupportedLanguageException
 import com.readmee.app.text.LanguageDetector
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.coroutineContext
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * [ScannedPageReader] backed by on-device PaddleOCR. The writing system is found from the
@@ -27,45 +27,45 @@ class OcrPageReader(private val models: OcrModels) : ScannedPageReader {
 
     companion object {
         private const val TAG = "OcrPageReader"
+
         /** Render size: enough for small print without making detection slow. */
         private const val LONG_SIDE_PX = 2200
         private const val BLANK_INK = 0.002f
+
         /** Below this mean confidence a model didn't really read the page. */
         private const val READABLE = 0.75f
+
         /** Pages sampled for the one with the most text, to judge the script. */
         private const val SAMPLE_PAGES = 4
     }
 
     override suspend fun isReady(): Boolean = models.isInstalled(OcrScript.STANDARD)
 
-    override suspend fun read(
-        file: File,
-        pages: List<Int>,
-        onProgress: ImportProgressListener,
-    ): Map<Int, List<String>> = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-        PdfRenderer(fd).use { renderer ->
-            val script = chooseScript(renderer, pages, onProgress)
-            withContext(Dispatchers.Default) {
-                val result = HashMap<Int, List<String>>()
-                OcrEngine(models, script).use { engine ->
-                    pages.forEachIndexed { n, index ->
-                        coroutineContext.ensureActive()
-                        onProgress.onProgress(n.toFloat() / pages.size, ImportStage.Recognizing(n + 1, pages.size))
-                        val bitmap = render(renderer, index) ?: return@forEachIndexed
-                        try {
-                            val started = System.currentTimeMillis()
-                            result[index] = PageLayout.toLines(engine.read(bitmap), engine.rightToLeft)
-                            Log.d(TAG, "Page ${index + 1}: ${result[index]?.size} lines in ${System.currentTimeMillis() - started} ms")
-                        } finally {
-                            bitmap.recycle()
+    override suspend fun read(file: File, pages: List<Int>, onProgress: ImportProgressListener): Map<Int, List<String>> =
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { renderer ->
+                val script = chooseScript(renderer, pages, onProgress)
+                withContext(Dispatchers.Default) {
+                    val result = HashMap<Int, List<String>>()
+                    OcrEngine(models, script).use { engine ->
+                        pages.forEachIndexed { n, index ->
+                            coroutineContext.ensureActive()
+                            onProgress.onProgress(n.toFloat() / pages.size, ImportStage.Recognizing(n + 1, pages.size))
+                            val bitmap = render(renderer, index) ?: return@forEachIndexed
+                            try {
+                                val started = System.currentTimeMillis()
+                                result[index] = PageLayout.toLines(engine.read(bitmap), engine.rightToLeft)
+                                Log.d(TAG, "Page ${index + 1}: ${result[index]?.size} lines in ${System.currentTimeMillis() - started} ms")
+                            } finally {
+                                bitmap.recycle()
+                            }
                         }
+                        onProgress.onProgress(1f, ImportStage.Recognizing(pages.size, pages.size))
                     }
-                    onProgress.onProgress(1f, ImportStage.Recognizing(pages.size, pages.size))
+                    result
                 }
-                result
             }
         }
-    }
 
     /**
      * Reads a sample page with each script in turn ([OcrScript.candidates]) and keeps the first
@@ -75,11 +75,7 @@ class OcrPageReader(private val models: OcrModels) : ScannedPageReader {
      * letters (Russian through the Latin model comes out as Latin gibberish), so the text itself
      * must also be recognisable.
      */
-    private suspend fun chooseScript(
-        renderer: PdfRenderer,
-        pages: List<Int>,
-        onProgress: ImportProgressListener,
-    ): OcrScript {
+    private suspend fun chooseScript(renderer: PdfRenderer, pages: List<Int>, onProgress: ImportProgressListener): OcrScript {
         val sample = withContext(Dispatchers.Default) { densestPage(renderer, pages.take(SAMPLE_PAGES)) }
             ?: return OcrScript.STANDARD // blank pages: nothing to read either way
         try {
@@ -93,14 +89,14 @@ class OcrPageReader(private val models: OcrModels) : ScannedPageReader {
                     }
                 }
                 val language = LanguageDetector.detect(text, fallback = "")
-                Log.d(TAG, "Script ${script.id}: confidence $score, language '${language}'")
+                Log.d(TAG, "Script ${script.id}: confidence $score, language '$language'")
                 if (language.isEmpty() || score < READABLE) continue
                 // Clearly a language with no voice (Chinese, Thai…): stop without trying more models.
                 if (!LanguageDetector.isSupported(language)) throw UnsupportedLanguageException(language)
                 if (script == OcrScript.STANDARD || language in script.languages) return script
             }
             throw OcrUnavailableException(
-                "This scan's language isn't supported. ReadMee reads books in the 31 languages its voices speak."
+                "This scan's language isn't supported. ReadMee reads books in the 31 languages its voices speak.",
             )
         } finally {
             sample.recycle()
@@ -114,7 +110,13 @@ class OcrPageReader(private val models: OcrModels) : ScannedPageReader {
         for (index in pages) {
             val bitmap = render(renderer, index) ?: continue
             val ink = inkCoverage(bitmap)
-            if (ink > bestInk) { best?.recycle(); best = bitmap; bestInk = ink } else bitmap.recycle()
+            if (ink > bestInk) {
+                best?.recycle()
+                best = bitmap
+                bestInk = ink
+            } else {
+                bitmap.recycle()
+            }
         }
         return best
     }
@@ -128,7 +130,7 @@ class OcrPageReader(private val models: OcrModels) : ScannedPageReader {
             }
         } catch (e: IOException) {
             throw OcrUnavailableException(
-                "This PDF is scanned. Connect to the internet once so ReadMee can download text recognition."
+                "This PDF is scanned. Connect to the internet once so ReadMee can download text recognition.",
             )
         }
     }
@@ -154,7 +156,10 @@ class OcrPageReader(private val models: OcrModels) : ScannedPageReader {
                 page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             }
         }
-        if (inkCoverage(bitmap) < BLANK_INK) { bitmap.recycle(); return null }
+        if (inkCoverage(bitmap) < BLANK_INK) {
+            bitmap.recycle()
+            return null
+        }
         return bitmap
     }
 

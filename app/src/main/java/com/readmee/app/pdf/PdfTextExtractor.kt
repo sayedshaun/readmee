@@ -46,7 +46,8 @@ class PdfUnreadableException(cause: Throwable?) : Exception("This file could not
 class OcrUnavailableException(message: String) : Exception(message)
 
 /** The book is in a language the voices can't speak, so it isn't added. */
-class UnsupportedLanguageException(val language: String) : Exception(
-    "${java.util.Locale.forLanguageTag(language).displayLanguage.ifBlank { language }} isn't supported yet. " +
-        "ReadMee reads books in the 31 languages its voices speak."
-)
+class UnsupportedLanguageException(val language: String) :
+    Exception(
+        "${java.util.Locale.forLanguageTag(language).displayLanguage.ifBlank { language }} isn't supported yet. " +
+            "ReadMee reads books in the 31 languages its voices speak.",
+    )

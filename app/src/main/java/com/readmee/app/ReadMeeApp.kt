@@ -34,7 +34,7 @@ class ReadMeeApp : Application() {
             ).apply {
                 description = getString(R.string.notification_channel_description)
                 setShowBadge(false)
-            }
+            },
         )
         manager.createNotificationChannel(
             NotificationChannel(
@@ -44,7 +44,7 @@ class ReadMeeApp : Application() {
             ).apply {
                 description = getString(R.string.import_channel_description)
                 setShowBadge(false)
-            }
+            },
         )
     }
 

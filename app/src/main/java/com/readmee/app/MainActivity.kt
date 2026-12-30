@@ -35,11 +35,11 @@ class MainActivity : ComponentActivity() {
     private val pendingBook = mutableStateOf<String?>(null)
 
     private val pdfPicker = registerForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments()
+        ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris -> uris.forEach(::importPdf) }
 
     private val notificationPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestPermission(),
     ) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,13 +76,18 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.let(::importPdf)
+
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 ?.let(::importPdf)
+
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 ?.forEach(::importPdf)
+
             ACTION_OPEN_PLAYER -> container.playbackEngine.state.value.bookId?.let { pendingBook.value = it }
+
             ACTION_OPEN_BOOK -> intent.getStringExtra(EXTRA_BOOK_ID)?.let { pendingBook.value = it }
-            DEBUG_IMPORT -> if (BuildConfig.DEBUG) {
+
+            debugImportAction -> if (BuildConfig.DEBUG) {
                 // Debug builds only: import a PDF pushed into the app's own external folder.
                 val dir = getExternalFilesDir(null) ?: return
                 val file = java.io.File(dir, intent.getStringExtra("name") ?: return)
@@ -93,7 +98,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val DEBUG_IMPORT = "com.readmee.app.DEBUG_IMPORT"
+    private val debugImportAction = "com.readmee.app.DEBUG_IMPORT"
 
     private fun importPdf(uri: Uri) {
         runCatching {

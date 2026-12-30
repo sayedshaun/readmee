@@ -1,6 +1,9 @@
 package com.readmee.app.pdf
 
 import android.util.Log
+import java.io.File
+import java.net.URLDecoder
+import java.util.zip.ZipFile
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -9,9 +12,6 @@ import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
 import org.jsoup.select.NodeTraversor
 import org.jsoup.select.NodeVisitor
-import java.io.File
-import java.net.URLDecoder
-import java.util.zip.ZipFile
 
 class EpubDrmException : Exception("This EPUB is copy-protected (DRM), so ReadMee can't read its text")
 
@@ -41,16 +41,14 @@ class EpubTextExtractor : PdfTextExtractor {
 
     private data class TocEntry(val title: String, val path: String, val fragment: String?)
 
-    override suspend fun extract(file: File, onProgress: ImportProgressListener): PdfTextExtractor.Result {
-        return try {
-            ZipFile(file).use { zip -> read(zip, onProgress) }
-        } catch (e: EpubDrmException) {
-            throw e
-        } catch (e: PdfNoTextException) {
-            throw e
-        } catch (e: Exception) {
-            throw PdfUnreadableException(e)
-        }
+    override suspend fun extract(file: File, onProgress: ImportProgressListener): PdfTextExtractor.Result = try {
+        ZipFile(file).use { zip -> read(zip, onProgress) }
+    } catch (e: EpubDrmException) {
+        throw e
+    } catch (e: PdfNoTextException) {
+        throw e
+    } catch (e: Exception) {
+        throw PdfUnreadableException(e)
     }
 
     private fun read(zip: ZipFile, onProgress: ImportProgressListener): PdfTextExtractor.Result {
@@ -89,7 +87,10 @@ class EpubTextExtractor : PdfTextExtractor {
                 ncx != null -> ncxToc(zip, ncx.href)
                 else -> emptyList()
             }
-        }.getOrElse { Log.w(TAG, "Unreadable table of contents", it); emptyList() }
+        }.getOrElse {
+            Log.w(TAG, "Unreadable table of contents", it)
+            emptyList()
+        }
             .filter { it.path in spine }
 
         // Text of every spine document, recording where each TOC anchor lands.
@@ -97,13 +98,16 @@ class EpubTextExtractor : PdfTextExtractor {
         val docs = spine.mapIndexed { i, path ->
             onProgress.onProgress((i + 1f) / spine.size, ImportStage.Reading)
             val html = runCatching { zip.text(path) }.getOrNull()
-            if (html == null) SpineDoc(path, "", emptyMap(), null)
-            else toText(path, Jsoup.parse(html), anchorsByPath[path].orEmpty())
+            if (html == null) {
+                SpineDoc(path, "", emptyMap(), null)
+            } else {
+                toText(path, Jsoup.parse(html), anchorsByPath[path].orEmpty())
+            }
         }
         onProgress.onProgress(1f, ImportStage.Chapters)
 
         val chapters = mergeTiny(
-            if (toc.size >= 2) chaptersFromToc(toc, docs) else chaptersFromSpine(docs)
+            if (toc.size >= 2) chaptersFromToc(toc, docs) else chaptersFromSpine(docs),
         ).filter { it.content.any(Char::isLetter) }
         if (chapters.isEmpty()) throw PdfNoTextException()
 
@@ -176,37 +180,47 @@ class EpubTextExtractor : PdfTextExtractor {
 
         val out = StringBuilder()
         val found = HashMap<String, Int>()
-        NodeTraversor.traverse(object : NodeVisitor {
-            var skipDepth = -1
+        NodeTraversor.traverse(
+            object : NodeVisitor {
+                var skipDepth = -1
 
-            override fun head(node: Node, depth: Int) {
-                if (skipDepth >= 0) return
-                when (node) {
-                    is Element -> {
-                        val tag = node.normalName()
-                        if (tag in SKIP) { skipDepth = depth; return }
-                        val id = node.id()
-                        if (id.isNotEmpty() && id in anchors && id !in found) found[id] = out.length
-                        if (tag in BLOCKS) breakParagraph(out)
-                        if (tag == "br") out.append('\n')
-                    }
-                    is TextNode -> {
-                        val text = node.text()
-                        if (text.isNotBlank()) {
-                            if (out.isNotEmpty() && text.first().isWhitespace() && !out.last().isWhitespace()) out.append(' ')
-                            out.append(text.trim())
-                            if (text.last().isWhitespace()) out.append(' ')
+                override fun head(node: Node, depth: Int) {
+                    if (skipDepth >= 0) return
+                    when (node) {
+                        is Element -> {
+                            val tag = node.normalName()
+                            if (tag in SKIP) {
+                                skipDepth = depth
+                                return
+                            }
+                            val id = node.id()
+                            if (id.isNotEmpty() && id in anchors && id !in found) found[id] = out.length
+                            if (tag in BLOCKS) breakParagraph(out)
+                            if (tag == "br") out.append('\n')
+                        }
+
+                        is TextNode -> {
+                            val text = node.text()
+                            if (text.isNotBlank()) {
+                                if (out.isNotEmpty() && text.first().isWhitespace() && !out.last().isWhitespace()) out.append(' ')
+                                out.append(text.trim())
+                                if (text.last().isWhitespace()) out.append(' ')
+                            }
                         }
                     }
                 }
-            }
 
-            override fun tail(node: Node, depth: Int) {
-                if (skipDepth == depth) { skipDepth = -1; return }
-                if (skipDepth >= 0) return
-                if (node is Element && node.normalName() in BLOCKS) breakParagraph(out)
-            }
-        }, body)
+                override fun tail(node: Node, depth: Int) {
+                    if (skipDepth == depth) {
+                        skipDepth = -1
+                        return
+                    }
+                    if (skipDepth >= 0) return
+                    if (node is Element && node.normalName() in BLOCKS) breakParagraph(out)
+                }
+            },
+            body,
+        )
 
         // Tidy lines but keep offsets valid for the anchors by only trimming trailing space.
         val text = out.toString()
@@ -219,10 +233,9 @@ class EpubTextExtractor : PdfTextExtractor {
         if (!out.endsWith("\n\n")) out.append(if (out.endsWith("\n")) "\n" else "\n\n")
     }
 
-    private fun clean(text: String): String =
-        text.split(Regex("""\n\s*\n""")).map { p ->
-            p.lines().joinToString("\n") { it.replace(Regex("""[ \t ]+"""), " ").trim() }.trim()
-        }.filter { it.isNotEmpty() }.joinToString("\n\n")
+    private fun clean(text: String): String = text.split(Regex("""\n\s*\n""")).map { p ->
+        p.lines().joinToString("\n") { it.replace(Regex("""[ \t ]+"""), " ").trim() }.trim()
+    }.filter { it.isNotEmpty() }.joinToString("\n\n")
 
     // ---- Chapters ----
 
@@ -253,8 +266,11 @@ class EpubTextExtractor : PdfTextExtractor {
         if (longOpening) chapters += PdfTextExtractor.ExtractedChapter("Opening pages", 1, opening)
         starts.forEachIndexed { i, s ->
             val next = starts.getOrNull(i + 1)
-            var content = if (next != null) textBetween(s.doc, s.offset, next.doc, next.offset)
-            else textBetween(s.doc, s.offset, docs.size - 1, Int.MAX_VALUE)
+            var content = if (next != null) {
+                textBetween(s.doc, s.offset, next.doc, next.offset)
+            } else {
+                textBetween(s.doc, s.offset, docs.size - 1, Int.MAX_VALUE)
+            }
             // A short title page or dedication is kept, at the start of the first chapter.
             if (i == 0 && !longOpening && opening.isNotEmpty()) content = opening + "\n\n" + content
             chapters += PdfTextExtractor.ExtractedChapter(s.title, s.doc + 1, content)
@@ -262,10 +278,9 @@ class EpubTextExtractor : PdfTextExtractor {
         return chapters
     }
 
-    private fun chaptersFromSpine(docs: List<SpineDoc>): List<PdfTextExtractor.ExtractedChapter> =
-        docs.mapIndexed { i, d ->
-            PdfTextExtractor.ExtractedChapter(d.heading ?: "Section ${i + 1}", i + 1, clean(d.text))
-        }
+    private fun chaptersFromSpine(docs: List<SpineDoc>): List<PdfTextExtractor.ExtractedChapter> = docs.mapIndexed { i, d ->
+        PdfTextExtractor.ExtractedChapter(d.heading ?: "Section ${i + 1}", i + 1, clean(d.text))
+    }
 
     /** Folds near-empty sections (title pages, dedications) into their neighbours. */
     private fun mergeTiny(chapters: List<PdfTextExtractor.ExtractedChapter>): List<PdfTextExtractor.ExtractedChapter> {
@@ -286,8 +301,11 @@ class EpubTextExtractor : PdfTextExtractor {
             }
         }
         if (carry.isNotBlank()) {
-            if (result.isEmpty()) result += PdfTextExtractor.ExtractedChapter("Full text", 1, carry)
-            else result[result.size - 1] = result.last().copy(content = result.last().content + "\n\n" + carry)
+            if (result.isEmpty()) {
+                result += PdfTextExtractor.ExtractedChapter("Full text", 1, carry)
+            } else {
+                result[result.size - 1] = result.last().copy(content = result.last().content + "\n\n" + carry)
+            }
         }
         return result
     }

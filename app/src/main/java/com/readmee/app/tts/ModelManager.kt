@@ -1,16 +1,16 @@
 package com.readmee.app.tts
 
 import android.content.Context
+import com.readmee.app.net.ResumableDownloader
+import com.readmee.app.net.SizeManifest
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.readmee.app.net.ResumableDownloader
-import com.readmee.app.net.SizeManifest
-import java.io.File
-import java.io.IOException
 
 /** Location and completeness of the on-device voice model. */
 class ModelFiles(context: Context) {
@@ -50,11 +50,7 @@ sealed interface ModelState {
  * renamed when complete, so an interrupted download is resumed (HTTP Range)
  * instead of being mistaken for a finished one.
  */
-class ModelManager(
-    private val files: ModelFiles,
-    private val tts: TextToSpeechEngine,
-    private val scope: CoroutineScope,
-) {
+class ModelManager(private val files: ModelFiles, private val tts: TextToSpeechEngine, private val scope: CoroutineScope) {
     companion object {
         private const val BASE_URL =
             "https://huggingface.co/SayedShaun/supertonic-3-sherpa-onnx-int8/resolve/main"
@@ -63,7 +59,7 @@ class ModelManager(
     private val downloader = ResumableDownloader()
 
     private val _state = MutableStateFlow<ModelState>(
-        if (files.isComplete()) ModelState.Ready else ModelState.NotDownloaded
+        if (files.isComplete()) ModelState.Ready else ModelState.NotDownloaded,
     )
     val state: StateFlow<ModelState> = _state.asStateFlow()
 
@@ -87,8 +83,11 @@ class ModelManager(
             } catch (e: Exception) {
                 android.util.Log.e("ModelManager", "Model download failed", e)
                 _state.value = ModelState.Failed(
-                    if (e is IOException) "Download interrupted. Check your connection and try again."
-                    else e.message ?: "Download failed"
+                    if (e is IOException) {
+                        "Download interrupted. Check your connection and try again."
+                    } else {
+                        e.message ?: "Download failed"
+                    },
                 )
             }
         }

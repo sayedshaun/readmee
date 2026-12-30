@@ -16,12 +16,12 @@ import com.readmee.app.pdf.ImportProgressListener
 import com.readmee.app.pdf.PdfTextExtractor
 import com.readmee.app.text.LanguageDetector
 import com.readmee.app.text.TextCleaner
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.UUID
 
 /** Single source of truth for books, chapters and listening positions. */
 class BookRepository(
@@ -58,11 +58,9 @@ class BookRepository(
 
     // ---- Books ----
 
-    fun observeBooks(): Flow<List<Book>> =
-        bookDao.observeBooks().map { list -> list.map { it.toDomain() } }
+    fun observeBooks(): Flow<List<Book>> = bookDao.observeBooks().map { list -> list.map { it.toDomain() } }
 
-    fun observeBook(bookId: String): Flow<Book?> =
-        bookDao.observeBook(bookId).map { it?.toDomain() }
+    fun observeBook(bookId: String): Flow<Book?> = bookDao.observeBook(bookId).map { it?.toDomain() }
 
     suspend fun getBook(bookId: String): Book? = bookDao.getBookById(bookId)?.toDomain()
 
@@ -169,7 +167,7 @@ class BookRepository(
             }
             if (book.language.isEmpty()) {
                 updated = updated.copy(
-                    language = LanguageDetector.detect(chapters.joinToString(" ") { it.content.take(4000) })
+                    language = LanguageDetector.detect(chapters.joinToString(" ") { it.content.take(4000) }),
                 )
             }
             if (!coverDone) {
@@ -187,8 +185,7 @@ class BookRepository(
         }
     }
 
-    suspend fun markBookOpened(bookId: String) =
-        bookDao.updateLastOpened(bookId, System.currentTimeMillis())
+    suspend fun markBookOpened(bookId: String) = bookDao.updateLastOpened(bookId, System.currentTimeMillis())
 
     suspend fun renameBook(bookId: String, title: String) {
         val clean = title.trim()
@@ -217,10 +214,9 @@ class BookRepository(
 
     // ---- Listening position ----
 
-    suspend fun getPosition(bookId: String): PlaybackPosition? =
-        positionDao.getPosition(bookId)?.let {
-            PlaybackPosition(it.bookId, it.chapterId, it.characterOffset, it.percentage, it.updatedAt)
-        }
+    suspend fun getPosition(bookId: String): PlaybackPosition? = positionDao.getPosition(bookId)?.let {
+        PlaybackPosition(it.bookId, it.chapterId, it.characterOffset, it.percentage, it.updatedAt)
+    }
 
     suspend fun savePosition(bookId: String, chapterId: String, charOffset: Int, percentage: Float) {
         val pct = percentage.coerceIn(0f, 1f)
@@ -231,7 +227,7 @@ class BookRepository(
                 characterOffset = charOffset,
                 percentage = pct,
                 updatedAt = System.currentTimeMillis(),
-            )
+            ),
         )
         bookDao.updateProgress(bookId, pct)
     }
@@ -251,7 +247,9 @@ class BookRepository(
             ?: return@runCatching false
         val scaled = if (bitmap.width > 480) {
             Bitmap.createScaledBitmap(bitmap, 480, (bitmap.height * 480f / bitmap.width).toInt().coerceAtLeast(1), true)
-        } else bitmap
+        } else {
+            bitmap
+        }
         dest.parentFile?.mkdirs()
         dest.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         if (scaled !== bitmap) scaled.recycle()
@@ -262,8 +260,7 @@ class BookRepository(
     private fun noCoverMarker(bookId: String) = File(filesDir, "covers/$bookId.none")
 
     /** Total size of imported PDFs and covers, in bytes. */
-    fun libraryStorageBytes(): Long =
-        listOf("books", "covers").sumOf { dir ->
-            File(filesDir, dir).listFiles()?.sumOf { it.length() } ?: 0L
-        }
+    fun libraryStorageBytes(): Long = listOf("books", "covers").sumOf { dir ->
+        File(filesDir, dir).listFiles()?.sumOf { it.length() } ?: 0L
+    }
 }

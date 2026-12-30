@@ -4,4 +4,17 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.0.21" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
     id("com.google.devtools.ksp") version "2.0.21-1.0.28" apply false
+    id("com.diffplug.spotless") version "8.12.0"
+}
+
+// Formatting: rules live in .editorconfig.
+spotless {
+    kotlin {
+        target("app/src/**/*.kt")
+        ktlint("1.8.0")
+    }
+    kotlinGradle {
+        target("*.gradle.kts", "app/*.gradle.kts")
+        ktlint("1.8.0")
+    }
 }

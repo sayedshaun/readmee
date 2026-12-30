@@ -20,15 +20,13 @@ import kotlin.math.ceil
  *  2. chapter headings found in the text (several languages),
  *  3. even sections of roughly ten pages.
  */
-class PdfBoxTextExtractor(
-    context: Context,
-    private val scannedPages: ScannedPageReader? = null,
-) : PdfTextExtractor {
+class PdfBoxTextExtractor(context: Context, private val scannedPages: ScannedPageReader? = null) : PdfTextExtractor {
 
     companion object {
         private const val TAG = "PdfBoxTextExtractor"
         private const val MIN_CHAPTER_CHARS = 500
         private const val PAGES_PER_SECTION = 10
+
         /** Pages with fewer letters than this in their text layer are treated as images. */
         private const val MIN_PAGE_LETTERS = 20
 
@@ -104,7 +102,8 @@ class PdfBoxTextExtractor(
 
             // 2. Chapterize.
             val outline = runCatching { outlineStarts(doc) }.getOrElse {
-                Log.w(TAG, "Outline unreadable", it); emptyList()
+                Log.w(TAG, "Outline unreadable", it)
+                emptyList()
             }
             val chapters = when {
                 outline.size >= 2 -> chaptersFromOutline(outline, pages)
@@ -137,10 +136,7 @@ class PdfBoxTextExtractor(
         return starts.sortedBy { it.pageIndex }.distinctBy { it.pageIndex }
     }
 
-    private fun chaptersFromOutline(
-        starts: List<OutlineStart>,
-        pages: List<List<String>>,
-    ): List<PdfTextExtractor.ExtractedChapter> {
+    private fun chaptersFromOutline(starts: List<OutlineStart>, pages: List<List<String>>): List<PdfTextExtractor.ExtractedChapter> {
         val chapters = mutableListOf<PdfTextExtractor.ExtractedChapter>()
         val first = starts.first().pageIndex
         if (first > 0) {
@@ -181,21 +177,21 @@ class PdfBoxTextExtractor(
 
         val chapters = segments.mapNotNull { seg ->
             val content = TextCleaner.toParagraphs(seg.lines)
-            if (seg.title == null && content.length < MIN_CHAPTER_CHARS) null
-            else PdfTextExtractor.ExtractedChapter(seg.title ?: "Opening pages", seg.startPage, content)
+            if (seg.title == null && content.length < MIN_CHAPTER_CHARS) {
+                null
+            } else {
+                PdfTextExtractor.ExtractedChapter(seg.title ?: "Opening pages", seg.startPage, content)
+            }
         }
         return mergeTiny(chapters).takeIf { it.size >= 2 }
     }
 
     // ---- Fallback ----
 
-    private fun chaptersFromSections(
-        pages: List<List<String>>,
-        title: String?,
-    ): List<PdfTextExtractor.ExtractedChapter> {
+    private fun chaptersFromSections(pages: List<List<String>>, title: String?): List<PdfTextExtractor.ExtractedChapter> {
         if (pages.size <= PAGES_PER_SECTION + 2) {
             return listOf(
-                PdfTextExtractor.ExtractedChapter(title ?: "Full text", 1, TextCleaner.toParagraphs(pages.flatten()))
+                PdfTextExtractor.ExtractedChapter(title ?: "Full text", 1, TextCleaner.toParagraphs(pages.flatten())),
             )
         }
         val sectionCount = ceil(pages.size / PAGES_PER_SECTION.toFloat()).toInt()
@@ -220,7 +216,7 @@ class PdfBoxTextExtractor(
             if (prev != null && chapter.content.length < MIN_CHAPTER_CHARS / 2) {
                 result[result.size - 1] = prev.copy(
                     content = listOf(prev.content, chapter.title, chapter.content)
-                        .filter { it.isNotBlank() }.joinToString("\n\n")
+                        .filter { it.isNotBlank() }.joinToString("\n\n"),
                 )
             } else if (prev != null && prev.content.length < MIN_CHAPTER_CHARS / 2 && result.size == 1) {
                 // A tiny first chapter (title page) merges forward.

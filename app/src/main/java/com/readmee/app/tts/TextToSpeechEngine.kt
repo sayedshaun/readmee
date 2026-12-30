@@ -12,18 +12,10 @@ interface TextToSpeechEngine {
     suspend fun initialize(): Boolean
 
     /** Synthesizes [text]; returns mono float PCM in -1..1, or null on failure. */
-    suspend fun synthesize(
-        text: String,
-        voice: TtsVoice,
-        speed: Float = 1f,
-        language: String = "en",
-    ): SynthesizedAudio?
+    suspend fun synthesize(text: String, voice: TtsVoice, speed: Float = 1f, language: String = "en"): SynthesizedAudio?
 
     /** Frees native resources. */
     fun release()
 }
 
-class SynthesizedAudio(
-    val samples: FloatArray,
-    val sampleRate: Int,
-)
+class SynthesizedAudio(val samples: FloatArray, val sampleRate: Int)

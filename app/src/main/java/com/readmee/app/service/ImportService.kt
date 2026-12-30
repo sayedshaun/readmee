@@ -25,6 +25,7 @@ import com.readmee.app.pdf.PdfNoTextException
 import com.readmee.app.pdf.PdfPasswordProtectedException
 import com.readmee.app.pdf.PdfUnreadableException
 import com.readmee.app.pdf.UnsupportedLanguageException
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,22 +40,19 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Progress of the import currently running. */
-data class ImportProgress(
-    val fileName: String,
-    val progress: Float,
-    val queued: Int,
-    val stage: ImportStage = ImportStage.Reading,
-)
+data class ImportProgress(val fileName: String, val progress: Float, val queued: Int, val stage: ImportStage = ImportStage.Reading)
 
 /** A short, human description of an import stage. */
 fun ImportStage.describe(progress: Float): String = when (this) {
     ImportStage.Reading -> "Reading pages · ${(progress * 100).toInt()}%"
+
     is ImportStage.DownloadingOcr ->
         "Downloading text recognition · ${bytesDone / 1_000_000} of ${(bytesTotal / 1_000_000).coerceAtLeast(1)} MB"
+
     is ImportStage.Recognizing -> "Recognizing scanned pages · $page of $pageCount"
+
     ImportStage.Chapters -> "Finding chapters"
 }
 
@@ -148,9 +146,13 @@ class ImportService : Service() {
             Log.e(TAG, "Import failed for $name", e)
             val message = when (e) {
                 is PdfPasswordProtectedException, is PdfNoTextException, is PdfUnreadableException,
-                is OcrUnavailableException, is EpubDrmException, is UnsupportedLanguageException -> e.message!!
+                is OcrUnavailableException, is EpubDrmException, is UnsupportedLanguageException,
+                -> e.message!!
+
                 is SecurityException -> "ReadMee no longer has permission to open this file."
+
                 is OutOfMemoryError -> "This PDF is too large to import on this device."
+
                 else -> "Something went wrong while importing."
             }
             _events.tryEmit(ImportEvent.Failed(baseName, message))
@@ -172,7 +174,9 @@ class ImportService : Service() {
     private fun goForeground(notification: Notification) {
         try {
             ServiceCompat.startForeground(
-                this, NOTIFICATION_ID, notification,
+                this,
+                NOTIFICATION_ID,
+                notification,
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
             )
         } catch (e: Exception) {
@@ -222,7 +226,9 @@ class ImportService : Service() {
             }
         }
         return PendingIntent.getActivity(
-            this, bookId?.hashCode() ?: 0, intent,
+            this,
+            bookId?.hashCode() ?: 0,
+            intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }

@@ -73,9 +73,9 @@ class OcrEngine(models: OcrModels, val script: OcrScript) : Closeable {
         val input = FloatArray(3 * plane)
         for (i in 0 until plane) {
             val p = pixels[i]
-            input[i] = ((p and 0xFF) / 255f - MEAN[0]) / STD[0]                     // B
-            input[plane + i] = ((p shr 8 and 0xFF) / 255f - MEAN[1]) / STD[1]       // G
-            input[2 * plane + i] = ((p shr 16 and 0xFF) / 255f - MEAN[2]) / STD[2]  // R
+            input[i] = ((p and 0xFF) / 255f - MEAN[0]) / STD[0] // B
+            input[plane + i] = ((p shr 8 and 0xFF) / 255f - MEAN[1]) / STD[1] // G
+            input[2 * plane + i] = ((p shr 16 and 0xFF) / 255f - MEAN[2]) / STD[2] // R
         }
         val prob = FloatArray(plane)
         detector.run(input, longArrayOf(1, 3, h.toLong(), w.toLong())).values.copyInto(prob, endIndex = plane)
@@ -94,15 +94,28 @@ class OcrEngine(models: OcrModels, val script: OcrScript) : Closeable {
             var tail = 0
             queue[tail++] = start
             seen[start] = true
-            var x0 = w; var x1 = 0; var y0 = h; var y1 = 0
-            var n = 0; var total = 0.0
-            var sumX = 0.0; var sumY = 0.0; var sumXX = 0.0; var sumYY = 0.0; var sumXY = 0.0
+            var x0 = w
+            var x1 = 0
+            var y0 = h
+            var y1 = 0
+            var n = 0
+            var total = 0.0
+            var sumX = 0.0
+            var sumY = 0.0
+            var sumXX = 0.0
+            var sumYY = 0.0
+            var sumXY = 0.0
             while (head < tail) {
                 val i = queue[head++]
                 val x = i % w
                 val y = i / w
-                n++; total += prob[i]
-                sumX += x; sumY += y; sumXX += x.toDouble() * x; sumYY += y.toDouble() * y; sumXY += x.toDouble() * y
+                n++
+                total += prob[i]
+                sumX += x
+                sumY += y
+                sumXX += x.toDouble() * x
+                sumYY += y.toDouble() * y
+                sumXY += x.toDouble() * y
                 if (x < x0) x0 = x
                 if (x > x1) x1 = x
                 if (y < y0) y0 = y
@@ -116,7 +129,8 @@ class OcrEngine(models: OcrModels, val script: OcrScript) : Closeable {
             val bh = y1 - y0 + 1
             if (minOf(bw, bh) < 3 || total / n < BOX_THRESHOLD) continue
             if (bw > 4 * bh) {
-                val mx = sumX / n; val my = sumY / n
+                val mx = sumX / n
+                val my = sumY / n
                 val cxx = sumXX / n - mx * mx
                 val cyy = sumYY / n - my * my
                 val cxy = sumXY / n - mx * my
@@ -202,7 +216,10 @@ class OcrEngine(models: OcrModels, val script: OcrScript) : Closeable {
                     var bestScore = scores[t * classes]
                     for (c in 1 until classes) {
                         val s = scores[t * classes + c]
-                        if (s > bestScore) { bestScore = s; best = c }
+                        if (s > bestScore) {
+                            bestScore = s
+                            best = c
+                        }
                     }
                     // CTC: index 0 is "blank"; repeats collapse unless separated by a blank.
                     if (best != 0 && best != previous) {
@@ -224,9 +241,13 @@ class OcrEngine(models: OcrModels, val script: OcrScript) : Closeable {
         val parts = mutableListOf<String>()
         val run = StringBuilder()
         for (c in text) {
-            if (ltrRun.matches(c.toString())) run.append(c)
-            else {
-                if (run.isNotEmpty()) { parts += run.toString(); run.setLength(0) }
+            if (ltrRun.matches(c.toString())) {
+                run.append(c)
+            } else {
+                if (run.isNotEmpty()) {
+                    parts += run.toString()
+                    run.setLength(0)
+                }
                 parts += c.toString()
             }
         }
@@ -271,11 +292,35 @@ private fun unescapeDoubleQuoted(s: String): String {
         val c = s[i]
         if (c == '\\' && i + 1 < s.length) {
             when (val n = s[i + 1]) {
-                'u' -> if (i + 6 <= s.length) { out.append(s.substring(i + 2, i + 6).toInt(16).toChar()); i += 6; continue }
-                'x' -> if (i + 4 <= s.length) { out.append(s.substring(i + 2, i + 4).toInt(16).toChar()); i += 4; continue }
-                'n' -> { out.append('\n'); i += 2; continue }
-                't' -> { out.append('\t'); i += 2; continue }
-                else -> { out.append(n); i += 2; continue }
+                'u' -> if (i + 6 <= s.length) {
+                    out.append(s.substring(i + 2, i + 6).toInt(16).toChar())
+                    i += 6
+                    continue
+                }
+
+                'x' -> if (i + 4 <= s.length) {
+                    out.append(s.substring(i + 2, i + 4).toInt(16).toChar())
+                    i += 4
+                    continue
+                }
+
+                'n' -> {
+                    out.append('\n')
+                    i += 2
+                    continue
+                }
+
+                't' -> {
+                    out.append('\t')
+                    i += 2
+                    continue
+                }
+
+                else -> {
+                    out.append(n)
+                    i += 2
+                    continue
+                }
             }
         }
         out.append(c)

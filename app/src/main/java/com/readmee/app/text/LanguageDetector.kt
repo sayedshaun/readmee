@@ -69,30 +69,50 @@ object LanguageDetector {
         return when (best) {
             Script.CYRILLIC -> when {
                 text.count { it in "іїєґІЇЄҐ" } > 3 -> "uk"
+
                 // Bulgarian writes ъ as a vowel and has no ы or э.
                 text.count { it == 'ъ' } > letters * 0.01 && text.none { it in "ыэЫЭ" } -> "bg"
+
                 else -> "ru"
             }
+
             else -> best.code
         }
     }
 
     private enum class Script(val code: String) {
-        BENGALI("bn"), DEVANAGARI("hi"), ARABIC("ar"), CYRILLIC("ru"), GREEK("el"),
-        THAI("th"), HANGUL("ko"), KANA("ja"), HAN("zh"),
+        BENGALI("bn"),
+        DEVANAGARI("hi"),
+        ARABIC("ar"),
+        CYRILLIC("ru"),
+        GREEK("el"),
+        THAI("th"),
+        HANGUL("ko"),
+        KANA("ja"),
+        HAN("zh"),
     }
 
     private fun scriptOf(ch: Char): Script? = when (Character.UnicodeBlock.of(ch)) {
         Character.UnicodeBlock.BENGALI -> Script.BENGALI
+
         Character.UnicodeBlock.DEVANAGARI -> Script.DEVANAGARI
+
         Character.UnicodeBlock.ARABIC, Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_A,
-        Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_B -> Script.ARABIC
+        Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_B,
+        -> Script.ARABIC
+
         Character.UnicodeBlock.CYRILLIC -> Script.CYRILLIC
+
         Character.UnicodeBlock.GREEK -> Script.GREEK
+
         Character.UnicodeBlock.THAI -> Script.THAI
+
         Character.UnicodeBlock.HANGUL_SYLLABLES, Character.UnicodeBlock.HANGUL_JAMO -> Script.HANGUL
+
         Character.UnicodeBlock.HIRAGANA, Character.UnicodeBlock.KATAKANA -> Script.KANA
+
         Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS -> Script.HAN
+
         else -> null
     }
 
@@ -107,10 +127,6 @@ object LanguageDetector {
     fun isSupported(code: String) = TtsLanguage.fromCodeOrNull(code) != null
 
     /**
-     * True for languages written in a script no voice can pronounce (Bengali, Chinese, Thai).
-     * Unsupported Latin-script languages are still read, with the English voice.
-     */
-    /**
      * The voice language for a book, from its text and (for EPUBs) its declared language.
      * Throws [com.readmee.app.pdf.UnsupportedLanguageException] when the book is clearly in a
      * language the voices can't speak.
@@ -123,13 +139,20 @@ object LanguageDetector {
         val meta = declared?.lowercase()?.substringBefore('-')?.takeIf { it.length in 2..3 }
         return when {
             meta != null && isSupported(meta) -> meta
+
             detected.isNotEmpty() -> detected
+
             meta != null && meta !in setOf("und", "mul", "zxx", "mis") &&
                 java.util.Locale.forLanguageTag(meta).displayLanguage.let { it.isNotEmpty() && it != meta } ->
                 throw com.readmee.app.pdf.UnsupportedLanguageException(meta)
+
             else -> "en"
         }
     }
 
+    /**
+     * True for languages written in a script no voice can pronounce (Bengali, Chinese, Thai).
+     * Unsupported Latin-script languages are still read, with the English voice.
+     */
     fun isUnspeakable(code: String) = !isSupported(code) && code in Script.entries.map { it.code }
 }

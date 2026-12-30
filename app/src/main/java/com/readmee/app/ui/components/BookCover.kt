@@ -1,5 +1,6 @@
 package com.readmee.app.ui.components
 
+import android.annotation.SuppressLint
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -39,30 +40,29 @@ import com.readmee.app.data.model.Book
 import com.readmee.app.ui.theme.CoverPalette
 import com.readmee.app.ui.theme.CoverShape
 import com.readmee.app.ui.theme.SerifFamily
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val coverCache = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
 
 /** A book's cover: the EPUB's cover image or PDF's first page, else a generated cloth-bound cover. */
+@SuppressLint("ProduceStateDoesNotAssignValue") // It does; lint misses the assignment.
 @Composable
-fun BookCover(
-    book: Book,
-    modifier: Modifier = Modifier,
-    elevation: Dp = 6.dp,
-    titleSize: TextUnit = 15.sp,
-) {
+fun BookCover(book: Book, modifier: Modifier = Modifier, elevation: Dp = 6.dp, titleSize: TextUnit = 15.sp) {
     val path = book.coverPath
     val image by produceState(initialValue = path?.let { coverCache.get(it) }, path) {
         if (path == null || value != null) return@produceState
         value = withContext(Dispatchers.IO) {
             runCatching {
-                if (!File(path).exists()) null
-                else BitmapFactory.decodeFile(path)?.asImageBitmap()?.also { coverCache.put(path, it) }
+                if (!File(path).exists()) {
+                    null
+                } else {
+                    BitmapFactory.decodeFile(path)?.asImageBitmap()?.also { coverCache.put(path, it) }
+                }
             }.getOrNull()
         }
     }
@@ -92,14 +92,14 @@ fun BookCover(
                 .width(7.dp)
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color.Black.copy(alpha = 0.18f), Color.White.copy(alpha = 0.10f), Color.Transparent)
-                    )
-                )
+                        listOf(Color.Black.copy(alpha = 0.18f), Color.White.copy(alpha = 0.10f), Color.Transparent),
+                    ),
+                ),
         )
         Box(
             Modifier
                 .fillMaxSize()
-                .border(0.5.dp, Color.Black.copy(alpha = 0.08f), CoverShape)
+                .border(0.5.dp, Color.Black.copy(alpha = 0.08f), CoverShape),
         )
     }
 }
@@ -112,9 +112,9 @@ private fun GeneratedCover(title: String, author: String?, titleSize: TextUnit) 
             .fillMaxSize()
             .background(
                 Brush.linearGradient(
-                    listOf(base, lerp(base, Color.Black, 0.35f))
-                )
-            )
+                    listOf(base, lerp(base, Color.Black, 0.35f)),
+                ),
+            ),
     ) {
         Column(
             Modifier
@@ -126,7 +126,7 @@ private fun GeneratedCover(title: String, author: String?, titleSize: TextUnit) 
                 Modifier
                     .fillMaxWidth(0.35f)
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.55f))
+                    .background(Color.White.copy(alpha = 0.55f)),
             )
             Spacer(Modifier.weight(0.3f))
             Text(
@@ -157,7 +157,7 @@ private fun GeneratedCover(title: String, author: String?, titleSize: TextUnit) 
                 Modifier
                     .fillMaxWidth(0.35f)
                     .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.55f))
+                    .background(Color.White.copy(alpha = 0.55f)),
             )
         }
     }

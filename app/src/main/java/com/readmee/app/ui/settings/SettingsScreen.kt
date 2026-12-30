@@ -1,17 +1,7 @@
 package com.readmee.app.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.DocumentScanner
-import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import com.readmee.app.data.model.TtsLanguage
-import com.readmee.app.data.settings.SettingsRepository
-import com.readmee.app.ocr.OcrScript
 import android.os.Build
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,9 +17,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Brightness6
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Info
@@ -38,7 +32,8 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.automirrored.outlined.Subject
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -47,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -57,6 +53,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,8 +69,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readmee.app.BuildConfig
 import com.readmee.app.data.model.PlaybackSpeeds
+import com.readmee.app.data.model.TtsLanguage
 import com.readmee.app.data.model.TtsVoice
+import com.readmee.app.data.settings.SettingsRepository
 import com.readmee.app.data.settings.ThemeMode
+import com.readmee.app.ocr.OcrScript
 import com.readmee.app.tts.ModelState
 import com.readmee.app.ui.components.formatBytes
 import kotlin.math.roundToInt
@@ -107,7 +107,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding(),
+                bottom =
+                    padding.calculateBottomPadding() + 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item {
@@ -126,7 +132,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                                 ThemeMode.SYSTEM -> "System"
                                                 ThemeMode.LIGHT -> "Light"
                                                 ThemeMode.DARK -> "Dark"
-                                            }
+                                            },
                                         )
                                     },
                                 )
@@ -226,9 +232,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                 )
                                 TextButton(onClick = viewModel::cancelDownload) { Text("Cancel") }
                             }
+
                             ModelState.Ready -> TextButton(onClick = { confirmDeleteModel = true }) {
                                 Text("Remove from device", color = MaterialTheme.colorScheme.error)
                             }
+
                             else -> TextButton(onClick = viewModel::downloadModel) { Text("Download") }
                         }
                     }
@@ -241,15 +249,20 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     Row(
                         icon = Icons.Outlined.DocumentScanner,
                         title = "Text recognition",
-                        subtitle = if (installed) "Installed · ${formatBytes(storage.ocrBytes)} · works offline"
-                        else "Reads scanned PDFs and finds their language by itself. Downloads the first time you add a scan (about 31 MB).",
+                        subtitle = if (installed) {
+                            "Installed · ${formatBytes(storage.ocrBytes)} · works offline"
+                        } else {
+                            "Reads scanned PDFs and finds their language by itself. Downloads the first time you add a scan (about 31 MB)."
+                        },
                         below = if (installed) {
                             {
                                 TextButton(onClick = { confirmDeleteOcr = true }) {
                                     Text("Remove from device", color = MaterialTheme.colorScheme.error)
                                 }
                             }
-                        } else null,
+                        } else {
+                            null
+                        },
                     )
                 }
             }
@@ -259,21 +272,30 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     Row(
                         icon = Icons.Outlined.Storage,
                         title = "Library",
-                        subtitle = "${storage.bookCount} ${if (storage.bookCount == 1) "book" else "books"} · ${formatBytes(storage.libraryBytes)}",
+                        subtitle = "${storage.bookCount} ${if (storage.bookCount == 1) "book" else "books"} · ${formatBytes(
+                            storage.libraryBytes,
+                        )}",
                     )
                 }
             }
 
             item {
                 Section("About") {
-                    Row(icon = Icons.Outlined.Lock, title = "Private by design", subtitle = "Your books are converted to speech on this device. Nothing is uploaded.")
+                    Row(
+                        icon = Icons.Outlined.Lock,
+                        title = "Private by design",
+                        subtitle = "Your books are converted to speech on this device. Nothing is uploaded.",
+                    )
                     Row(icon = Icons.Outlined.AutoStories, title = "ReadMee", subtitle = "Version ${BuildConfig.VERSION_NAME}")
-                    Row(icon = Icons.Outlined.Info, title = "Open source", subtitle = "Apache 2.0 · Speech by Supertonic 3 via sherpa-onnx · Text recognition by PaddleOCR")
+                    Row(
+                        icon = Icons.Outlined.Info,
+                        title = "Open source",
+                        subtitle = "Apache 2.0 · Speech by Supertonic 3 via sherpa-onnx · Text recognition by PaddleOCR",
+                    )
                 }
             }
         }
     }
-
 
     if (confirmDeleteOcr) {
         AlertDialog(
@@ -281,7 +303,10 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             title = { Text("Remove text recognition?") },
             text = { Text("It downloads again automatically the next time you add a scanned PDF.") },
             confirmButton = {
-                TextButton(onClick = { viewModel.deleteOcr(); confirmDeleteOcr = false }) {
+                TextButton(onClick = {
+                    viewModel.deleteOcr()
+                    confirmDeleteOcr = false
+                }) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -295,7 +320,10 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             title = { Text("Remove the voice?") },
             text = { Text("You'll need to download it again (${formatBytes(storage.modelBytes)}) before you can listen.") },
             confirmButton = {
-                TextButton(onClick = { viewModel.deleteModel(); confirmDeleteModel = false }) {
+                TextButton(onClick = {
+                    viewModel.deleteModel()
+                    confirmDeleteModel = false
+                }) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -337,7 +365,7 @@ private fun Row(
         Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
@@ -359,4 +387,3 @@ private fun Row(
 @Composable
 private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) =
     Row(icon = icon, title = title, subtitle = subtitle, trailing = { Switch(checked = checked, onCheckedChange = onChange) })
-

@@ -1,14 +1,7 @@
 package com.readmee.app.ocr
 
 /** One recognized line of text and its box, in page pixels. */
-data class OcrLine(
-    val left: Float,
-    val top: Float,
-    val right: Float,
-    val bottom: Float,
-    val text: String,
-    val confidence: Float,
-) {
+data class OcrLine(val left: Float, val top: Float, val right: Float, val bottom: Float, val text: String, val confidence: Float) {
     val height get() = bottom - top
     val centerY get() = (top + bottom) / 2
 }
@@ -47,7 +40,10 @@ object PageLayout {
             }
             bands.last() += line
         }
-        while (s < spanning.size) { bands += mutableListOf(spanning[s]); s++ }
+        while (s < spanning.size) {
+            bands += mutableListOf(spanning[s])
+            s++
+        }
 
         for (band in bands) {
             if (band.isEmpty()) continue
@@ -94,6 +90,7 @@ object PageLayout {
         if (column.isEmpty()) return
         val rows = mergeRows(column, rightToLeft)
         val lineHeight = rows.map { it.height }.sorted()[rows.size / 2]
+
         // Paragraph indents are measured from the side the text starts on.
         fun start(l: OcrLine) = if (rightToLeft) -l.right else l.left
         val margin = rows.map { start(it) }.sorted()[rows.size / 10]
@@ -115,8 +112,11 @@ object PageLayout {
             val row = rows.lastOrNull()
             val anchor = row?.maxByOrNull { it.height }
             val overlap = if (anchor == null) 0f else minOf(anchor.bottom, line.bottom) - maxOf(anchor.top, line.top)
-            if (anchor != null && overlap > minOf(anchor.height, line.height) * 0.5f) row += line
-            else rows += mutableListOf(line)
+            if (anchor != null && overlap > minOf(anchor.height, line.height) * 0.5f) {
+                row += line
+            } else {
+                rows += mutableListOf(line)
+            }
         }
         return rows.map { parts ->
             val sorted = if (rightToLeft) parts.sortedByDescending { it.right } else parts.sortedBy { it.left }

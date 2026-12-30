@@ -18,6 +18,10 @@ if (keystorePropsFile.exists()) {
     }
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
 android {
     namespace = "com.readmee.app"
     compileSdk = 35
@@ -52,7 +56,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
             if (keystoreProperties.isNotEmpty()) {
                 signingConfig = signingConfigs.getByName("release")

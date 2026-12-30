@@ -24,14 +24,14 @@ class VoicePreviewer(private val tts: TextToSpeechEngine) {
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
+                        .build(),
                 )
                 .setAudioFormat(
                     AudioFormat.Builder()
                         .setSampleRate(audio.sampleRate)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                         .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-                        .build()
+                        .build(),
                 )
                 .setBufferSizeInBytes(audio.samples.size * 4)
                 .setTransferMode(AudioTrack.MODE_STATIC)
@@ -44,7 +44,12 @@ class VoicePreviewer(private val tts: TextToSpeechEngine) {
     }
 
     fun stop() {
-        track?.let { runCatching { it.stop(); it.release() } }
+        track?.let {
+            runCatching {
+                it.stop()
+                it.release()
+            }
+        }
         track = null
     }
 }

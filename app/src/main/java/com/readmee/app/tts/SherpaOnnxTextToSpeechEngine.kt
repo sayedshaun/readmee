@@ -7,11 +7,11 @@ import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.readmee.app.data.model.TtsVoice
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Sherpa-onnx backed [TextToSpeechEngine] running Supertonic 3 (int8) on the CPU. */
 class SherpaOnnxTextToSpeechEngine(private val modelFiles: ModelFiles) : TextToSpeechEngine {
@@ -65,31 +65,27 @@ class SherpaOnnxTextToSpeechEngine(private val modelFiles: ModelFiles) : TextToS
         }
     }
 
-    override suspend fun synthesize(
-        text: String,
-        voice: TtsVoice,
-        speed: Float,
-        language: String,
-    ): SynthesizedAudio? = withContext(Dispatchers.Default) {
-        lock.withLock {
-            val engine = tts ?: return@withContext null
-            try {
-                val audio = engine.generateWithConfig(
-                    text,
-                    GenerationConfig(
-                        sid = voice.id,
-                        speed = speed,
-                        numSteps = 5,
-                        extra = mapOf("lang" to language),
-                    ),
-                )
-                SynthesizedAudio(audio.samples, audio.sampleRate)
-            } catch (e: Throwable) {
-                Log.e(TAG, "Synthesis failed for: ${text.take(50)}", e)
-                null
+    override suspend fun synthesize(text: String, voice: TtsVoice, speed: Float, language: String): SynthesizedAudio? =
+        withContext(Dispatchers.Default) {
+            lock.withLock {
+                val engine = tts ?: return@withContext null
+                try {
+                    val audio = engine.generateWithConfig(
+                        text,
+                        GenerationConfig(
+                            sid = voice.id,
+                            speed = speed,
+                            numSteps = 5,
+                            extra = mapOf("lang" to language),
+                        ),
+                    )
+                    SynthesizedAudio(audio.samples, audio.sampleRate)
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Synthesis failed for: ${text.take(50)}", e)
+                    null
+                }
             }
         }
-    }
 
     override fun release() {
         tts?.release()

@@ -3,12 +3,7 @@ package com.readmee.app.tts
 import com.readmee.app.text.TextCleaner
 
 /** A speakable passage: [start, end) character range in the chapter content. */
-data class TextChunk(
-    val start: Int,
-    val end: Int,
-    val paragraph: Int,
-    val text: String,
-)
+data class TextChunk(val start: Int, val end: Int, val paragraph: Int, val text: String)
 
 /** A paragraph of chapter text with its range in the chapter content. */
 data class Paragraph(val index: Int, val start: Int, val end: Int)
@@ -53,12 +48,14 @@ object TextChunker {
             var groupEnd = -1
             for ((s, e) in sentences) {
                 if (groupStart < 0) {
-                    groupStart = s; groupEnd = e
+                    groupStart = s
+                    groupEnd = e
                 } else if (e - groupStart <= TARGET_CHARS) {
                     groupEnd = e
                 } else {
                     emit(content, groupStart, groupEnd, para.index, chunks)
-                    groupStart = s; groupEnd = e
+                    groupStart = s
+                    groupEnd = e
                 }
             }
             if (groupStart >= 0) emit(content, groupStart, groupEnd, para.index, chunks)

@@ -31,12 +31,7 @@ private object Routes {
 }
 
 @Composable
-fun ReadMeeNavHost(
-    container: AppContainer,
-    onPickPdf: () -> Unit,
-    pendingBook: String?,
-    onPendingBookConsumed: () -> Unit,
-) {
+fun ReadMeeNavHost(container: AppContainer, onPickPdf: () -> Unit, pendingBook: String?, onPendingBookConsumed: () -> Unit) {
     val nav = rememberNavController()
 
     fun openPlayer(bookId: String) {

@@ -1,24 +1,21 @@
 package com.readmee.app.ui.player
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,11 +44,11 @@ import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Button
@@ -81,7 +78,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +91,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -124,10 +124,10 @@ import com.readmee.app.ui.components.formatClock
 import com.readmee.app.ui.components.formatDuration
 import com.readmee.app.ui.library.VoiceSetupCard
 import com.readmee.app.ui.theme.ReadingTextStyle
-import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 private enum class Sheet { Chapters, Speed, Voice, Sleep }
 
@@ -191,6 +191,7 @@ fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             when {
                 !active && state.isPlaying -> book?.let { InactiveBook(it, viewModel::listenHere) }
+
                 !active || state.status == PlayerStatus.Loading || state.chapterText.isEmpty() -> {
                     if (state.status == PlayerStatus.Error && !active) {
                         ErrorMessage(state.error ?: "This book can't be played.")
@@ -198,6 +199,7 @@ fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
                         CircularProgressIndicator(Modifier.align(Alignment.Center))
                     }
                 }
+
                 else -> Column(Modifier.fillMaxSize()) {
                     ReadingView(
                         state = state,
@@ -223,16 +225,32 @@ fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
     }
 
     when (sheet) {
-        Sheet.Chapters -> ChaptersSheet(state, onSelect = { viewModel.seekToChapter(it); sheet = null }, onDismiss = { sheet = null })
+        Sheet.Chapters -> ChaptersSheet(state, onSelect = {
+            viewModel.seekToChapter(it)
+            sheet = null
+        }, onDismiss = { sheet = null })
+
         Sheet.Speed -> SpeedSheet(state.speed, viewModel::setSpeed, onDismiss = { sheet = null })
+
         Sheet.Voice -> VoiceSheet(state.voice, onSelect = viewModel::setVoice, onDismiss = { sheet = null })
+
         Sheet.Sleep -> SleepSheet(
             current = state.sleepTimer,
-            onMinutes = { viewModel.setSleepTimer(it); sheet = null },
-            onChapterEnd = { viewModel.setSleepAtChapterEnd(); sheet = null },
-            onCancel = { viewModel.cancelSleepTimer(); sheet = null },
+            onMinutes = {
+                viewModel.setSleepTimer(it)
+                sheet = null
+            },
+            onChapterEnd = {
+                viewModel.setSleepAtChapterEnd()
+                sheet = null
+            },
+            onCancel = {
+                viewModel.cancelSleepTimer()
+                sheet = null
+            },
             onDismiss = { sheet = null },
         )
+
         null -> Unit
     }
 }
@@ -242,13 +260,7 @@ fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun ReadingView(
-    state: PlayerState,
-    textScale: Float,
-    autoScroll: Boolean,
-    onTap: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun ReadingView(state: PlayerState, textScale: Float, autoScroll: Boolean, onTap: (Int) -> Unit, modifier: Modifier = Modifier) {
     val text = state.chapterText
     val paragraphs = remember(text) { TextChunker.paragraphs(text) }
     val chunk = state.currentChunk
@@ -337,7 +349,9 @@ private fun ReadingView(
             itemsIndexed(paragraphs, key = { _, p -> "${state.chapterIndex}-${p.index}" }) { _, p ->
                 val range = if (chunk != null && chunk.paragraph == p.index) {
                     (chunk.start - p.start) until (chunk.end - p.start)
-                } else null
+                } else {
+                    null
+                }
                 val paragraphText = remember(text, p.start, p.end) { text.substring(p.start, p.end) }
                 val tap = remember(p.start) { { offset: Int -> latestOnTap(p.start + offset) } }
                 val onLayout = remember(layouts, p.index) { { l: TextLayoutResult -> layouts[p.index] = l } }
@@ -360,11 +374,11 @@ private fun ReadingView(
         // Soft fades at both edges.
         Box(
             Modifier.fillMaxWidth().height(18.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(fade, fade.copy(alpha = 0f))))
+                .background(Brush.verticalGradient(listOf(fade, fade.copy(alpha = 0f)))),
         )
         Box(
             Modifier.fillMaxWidth().height(28.dp).align(Alignment.BottomCenter)
-                .background(Brush.verticalGradient(listOf(fade.copy(alpha = 0f), fade)))
+                .background(Brush.verticalGradient(listOf(fade.copy(alpha = 0f), fade))),
         )
         AnimatedVisibility(
             visible = !following && autoScroll,
@@ -407,7 +421,9 @@ private fun ChapterHeading(state: PlayerState) {
     val duration = formatDuration(chapterSeconds(state, state.chapterIndex))
     val label = if (state.chapters.size > 1 && !numberedTitle.containsMatchIn(chapter.title.trim())) {
         "Chapter ${state.chapterIndex + 1} · $duration"
-    } else duration
+    } else {
+        duration
+    }
     Column(Modifier.padding(top = 20.dp)) {
         Text(
             label.uppercase(),
@@ -453,13 +469,18 @@ private fun ParagraphText(
     Text(
         text = text,
         style = style,
-        onTextLayout = { layout = it; onLayout(it) },
+        onTextLayout = {
+            layout = it
+            onLayout(it)
+        },
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind {
                 val l = layout ?: return@drawBehind
                 val p = fade.value
-                previous?.let { drawHighlight(l, it, text.length, highlightColor.copy(alpha = highlightColor.alpha * (1f - p)), radius, padH) }
+                previous?.let {
+                    drawHighlight(l, it, text.length, highlightColor.copy(alpha = highlightColor.alpha * (1f - p)), radius, padH)
+                }
                 shown?.let { drawHighlight(l, it, text.length, highlightColor.copy(alpha = highlightColor.alpha * p), radius, padH) }
             }
             .pointerInput(text) {
@@ -472,14 +493,7 @@ private fun ParagraphText(
     )
 }
 
-private fun DrawScope.drawHighlight(
-    l: TextLayoutResult,
-    range: IntRange,
-    length: Int,
-    color: Color,
-    radius: Float,
-    padH: Float,
-) {
+private fun DrawScope.drawHighlight(l: TextLayoutResult, range: IntRange, length: Int, color: Color, radius: Float, padH: Float) {
     if (range.isEmpty() || color.alpha <= 0.001f) return
     val start = range.first.coerceIn(0, length)
     val end = (range.last + 1).coerceIn(start, length)
@@ -532,7 +546,7 @@ private fun ControlPanel(
         Column(
             Modifier
                 .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
         ) {
             if (modelState !is ModelState.Ready) {
                 VoiceSetupCard(modelState, onDownloadModel, Modifier.padding(top = 8.dp, bottom = 12.dp))
@@ -590,7 +604,10 @@ private fun Scrubber(state: PlayerState, onScrub: (Int) -> Unit) {
 
     Slider(
         value = value.coerceIn(0f, max),
-        onValueChange = { dragging = true; dragValue = it },
+        onValueChange = {
+            dragging = true
+            dragValue = it
+        },
         onValueChangeFinished = {
             onScrub(dragValue.roundToInt())
             dragging = false
@@ -730,7 +747,12 @@ private fun InactiveBook(book: Book, onListen: () -> Unit) {
 @Composable
 private fun ErrorMessage(message: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -769,7 +791,14 @@ private fun SheetTitle(title: String, subtitle: String? = null) {
 @Composable
 private fun ChaptersSheet(state: PlayerState, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
     PlayerSheet(onDismiss) {
-        SheetTitle("Contents", "${state.chapters.size} chapters · ${formatDuration(state.chapters.indices.sumOf { chapterSeconds(state, it) })}")
+        SheetTitle(
+            "Contents",
+            "${state.chapters.size} chapters · ${formatDuration(
+                state.chapters.indices.sumOf {
+                    chapterSeconds(state, it)
+                },
+            )}",
+        )
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = (state.chapterIndex - 2).coerceAtLeast(0))
         LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp)) {
             itemsIndexed(state.chapters, key = { _, c -> c.id }) { index, chapter ->
@@ -783,12 +812,15 @@ private fun ChaptersSheet(state: PlayerState, onSelect: (Int) -> Unit, onDismiss
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.width(36.dp)) {
-                        if (current) EqualizerIcon(animating = state.isPlaying, size = 16.dp)
-                        else Text(
-                            "${index + 1}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (current) {
+                            EqualizerIcon(animating = state.isPlaying, size = 16.dp)
+                        } else {
+                            Text(
+                                "${index + 1}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     Text(
                         chapter.title,
@@ -823,14 +855,18 @@ private fun SpeedSheet(speed: Float, onChange: (Float) -> Unit, onDismiss: () ->
             modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onChange(((speed - 0.05f) * 20).roundToInt() / 20f) }) { Text("–", style = MaterialTheme.typography.titleLarge) }
+            IconButton(onClick = {
+                onChange(((speed - 0.05f) * 20).roundToInt() / 20f)
+            }) { Text("–", style = MaterialTheme.typography.titleLarge) }
             Slider(
                 value = speed,
                 onValueChange = { onChange((it * 20).roundToInt() / 20f) },
                 valueRange = PlaybackSpeeds.MIN..PlaybackSpeeds.MAX,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { onChange(((speed + 0.05f) * 20).roundToInt() / 20f) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            IconButton(onClick = {
+                onChange(((speed + 0.05f) * 20).roundToInt() / 20f)
+            }) { Text("+", style = MaterialTheme.typography.titleLarge) }
         }
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
@@ -871,15 +907,24 @@ private fun VoiceSheet(current: TtsVoice, onSelect: (TtsVoice) -> Unit, onDismis
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (voice == current) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.surfaceContainerHighest
+                                            if (voice == current) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                            },
                                         ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         voice.displayName.take(1),
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = if (voice == current) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        color = if (voice ==
+                                            current
+                                        ) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
                                     )
                                 }
                                 Spacer(Modifier.width(16.dp))
@@ -903,7 +948,9 @@ private fun SleepSheet(
     PlayerSheet(onDismiss) {
         SheetTitle("Sleep timer", "Playback fades out gently, then pauses.")
         listOf(5, 10, 15, 30, 45, 60).forEach { minutes ->
-            SelectableRow(selected = current is SleepTimer.At && current.durationMs == minutes * 60_000L, onClick = { onMinutes(minutes) }) {
+            SelectableRow(selected = current is SleepTimer.At && current.durationMs == minutes * 60_000L, onClick = {
+                onMinutes(minutes)
+            }) {
                 Text("$minutes minutes", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             }
         }
@@ -912,14 +959,23 @@ private fun SleepSheet(
         }
         if (current != null) {
             SelectableRow(selected = false, onClick = onCancel) {
-                Text("Turn off", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                Text(
+                    "Turn off",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SelectableRow(selected: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SelectableRow(
+    selected: Boolean,
+    onClick: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()

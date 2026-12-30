@@ -33,7 +33,9 @@ class OnnxModel(file: File, threads: Int) : Closeable {
         }
 
         @JvmStatic external fun nativeOpen(path: String, threads: Int): Long
+
         @JvmStatic external fun nativeRun(handle: Long, input: FloatArray, shape: LongArray, outShape: LongArray): FloatArray
+
         @JvmStatic external fun nativeClose(handle: Long)
     }
 }

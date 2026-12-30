@@ -109,15 +109,21 @@ class PlaybackService : Service() {
         if (!isForeground) goForeground(buildNotification(engine.state.value))
         when (intent?.action) {
             ACTION_TOGGLE -> engine.togglePlayPause()
+
             ACTION_REWIND -> engine.skipPassage(-1)
+
             ACTION_FORWARD -> engine.skipPassage(1)
+
             ACTION_PREV_CHAPTER -> engine.previousChapter()
+
             ACTION_NEXT_CHAPTER -> engine.nextChapter()
+
             ACTION_CLOSE -> {
                 engine.pause()
                 stopEverything()
                 return START_NOT_STICKY
             }
+
             Intent.ACTION_MEDIA_BUTTON -> MediaButtonReceiver.handleIntent(session, intent)
         }
         if (engine.state.value.book == null) stopEverything()
@@ -155,7 +161,9 @@ class PlaybackService : Service() {
     private fun goForeground(notification: Notification) {
         try {
             ServiceCompat.startForeground(
-                this, NOTIFICATION_ID, notification,
+                this,
+                NOTIFICATION_ID,
+                notification,
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
             )
             isForeground = true
@@ -189,7 +197,7 @@ class PlaybackService : Service() {
                 .setActions(actions)
                 .setState(playbackState, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, state.speed)
                 .apply { state.error?.let { setErrorMessage(PlaybackStateCompat.ERROR_CODE_APP_ERROR, it) } }
-                .build()
+                .build(),
         )
         val book = state.book ?: return
         session.setMetadata(
@@ -202,7 +210,7 @@ class PlaybackService : Service() {
                 .putLong(MediaMetadataCompat.METADATA_KEY_TRACK_NUMBER, state.chapterIndex + 1L)
                 .putLong(MediaMetadataCompat.METADATA_KEY_NUM_TRACKS, state.chapters.size.toLong())
                 .apply { if (coverFor == book.id) cover?.let { putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it) } }
-                .build()
+                .build(),
         )
     }
 
@@ -220,8 +228,11 @@ class PlaybackService : Service() {
             .setContentTitle(book?.title ?: getString(R.string.app_name))
             .setContentText(subtitle)
             .setSubText(
-                if (state.chapters.size > 1) getString(R.string.notification_chapter_progress, state.chapterIndex + 1, state.chapters.size)
-                else null
+                if (state.chapters.size > 1) {
+                    getString(R.string.notification_chapter_progress, state.chapterIndex + 1, state.chapters.size)
+                } else {
+                    null
+                },
             )
             .setLargeIcon(if (coverFor == book?.id) cover else null)
             .setContentIntent(contentIntent())
@@ -243,7 +254,7 @@ class PlaybackService : Service() {
             .setStyle(
                 androidx.media.app.NotificationCompat.MediaStyle()
                     .setMediaSession(session.sessionToken)
-                    .setShowActionsInCompactView(0, 1, 2)
+                    .setShowActionsInCompactView(0, 1, 2),
             )
             .build()
     }
@@ -270,7 +281,10 @@ class PlaybackService : Service() {
         if (wakeLock?.isHeld == true) return
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ReadMee::Playback")
-            .apply { setReferenceCounted(false); acquire(4 * 60 * 60 * 1000L) }
+            .apply {
+                setReferenceCounted(false)
+                acquire(4 * 60 * 60 * 1000L)
+            }
     }
 
     private fun releaseWakeLock() {

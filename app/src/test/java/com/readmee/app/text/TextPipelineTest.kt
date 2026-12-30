@@ -74,21 +74,51 @@ class TextPipelineTest {
 
     @Test
     fun `language detection covers several scripts and latin languages`() {
-        assertEquals("en", LanguageDetector.detect("The quick brown fox jumps over the lazy dog and it was the best of times, it was the worst of times, and that is all there is to it for the time being."))
-        assertEquals("es", LanguageDetector.detect("El perro de la casa es muy grande y los niños que viven en la ciudad lo quieren mucho para jugar con una pelota en el parque del barrio."))
-        assertEquals("de", LanguageDetector.detect("Der Hund ist nicht groß, aber die Kinder spielen mit dem Ball auf der Straße und das ist eine schöne Sache, die sich zu sehen lohnt mit den Eltern."))
+        assertEquals(
+            "en",
+            LanguageDetector.detect(
+                "The quick brown fox jumps over the lazy dog and it was the best of times, it was the worst of times, and that is all there is to it for the time being.",
+            ),
+        )
+        assertEquals(
+            "es",
+            LanguageDetector.detect(
+                "El perro de la casa es muy grande y los niños que viven en la ciudad lo quieren mucho para jugar con una pelota en el parque del barrio.",
+            ),
+        )
+        assertEquals(
+            "de",
+            LanguageDetector.detect(
+                "Der Hund ist nicht groß, aber die Kinder spielen mit dem Ball auf der Straße und das ist eine schöne Sache, die sich zu sehen lohnt mit den Eltern.",
+            ),
+        )
         assertEquals("bn", LanguageDetector.detect("আমার সোনার বাংলা, আমি তোমায় ভালোবাসি। চিরদিন তোমার আকাশ, তোমার বাতাস"))
-        assertEquals("bg", LanguageDetector.detect("Някъде далеч в планината живееше старец, който всеки ден ходеше до реката и събираше камъни за своята къща."))
-        assertEquals("ru", LanguageDetector.detect("Где-то далеко в горах жил старик, который каждый день ходил к реке и собирал камни для своего дома."))
+        assertEquals(
+            "bg",
+            LanguageDetector.detect(
+                "Някъде далеч в планината живееше старец, който всеки ден ходеше до реката и събираше камъни за своята къща.",
+            ),
+        )
+        assertEquals(
+            "ru",
+            LanguageDetector.detect("Где-то далеко в горах жил старик, который каждый день ходил к реке и собирал камни для своего дома."),
+        )
         // Swahili is not a voice language: the detector never returns it.
-        assertEquals("en", LanguageDetector.detect("Watoto wa shule walikuwa wanacheza mpira katika uwanja na walimu wao walikuwa wanaangalia kwa furaha sana leo hii."))
+        assertEquals(
+            "en",
+            LanguageDetector.detect(
+                "Watoto wa shule walikuwa wanacheza mpira katika uwanja na walimu wao walikuwa wanaangalia kwa furaha sana leo hii.",
+            ),
+        )
         assertTrue(LanguageDetector.isUnspeakable("bn"))
         assertFalse(LanguageDetector.isUnspeakable("ru"))
     }
 
     @Test
     fun bookLanguageAcceptsOnlyVoiceLanguages() {
-        val english = "The quick brown fox jumps over the lazy dog and it was the best of times, it was the worst of times, and that is all there is to it."
+        val english =
+            "The quick brown fox jumps over the lazy dog and it was the best of times, " +
+                "it was the worst of times, and that is all there is to it."
         assertEquals("en", LanguageDetector.bookLanguage(english, null))
         assertEquals("de", LanguageDetector.bookLanguage("Kurz.", "de-DE"))
         assertEquals("en", LanguageDetector.bookLanguage("Short.", null))

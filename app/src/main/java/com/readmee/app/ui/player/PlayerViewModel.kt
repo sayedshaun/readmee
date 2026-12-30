@@ -16,10 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class PlayerViewModel(
-    val bookId: String,
-    private val container: AppContainer,
-) : ViewModel() {
+class PlayerViewModel(val bookId: String, private val container: AppContainer) : ViewModel() {
 
     private val engine = container.playbackEngine
     private val previewer = VoicePreviewer(container.ttsEngine)
