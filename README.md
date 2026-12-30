@@ -6,6 +6,7 @@
     <img src="https://img.shields.io/badge/Android-8.0%2B-2E4374?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0 or newer">
     <img src="https://img.shields.io/badge/Kotlin-2.0-2E4374?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.0">
     <img src="https://img.shields.io/badge/Jetpack_Compose-2E4374?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2E4374?style=for-the-badge" alt="Apache 2.0 license"></a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/voices-10-94560F?style=flat-square" alt="10 voices">
@@ -54,3 +55,7 @@ If Gradle can't find the Android SDK, set `ANDROID_HOME` or open the project in 
 ## Built with
 
 Kotlin and Jetpack Compose, [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) voices through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) and [jsoup](https://jsoup.org).
+
+## License
+
+ReadMee is licensed under [Apache 2.0](LICENSE). The voice and text recognition models have their own licenses.
