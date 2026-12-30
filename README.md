@@ -14,7 +14,7 @@
     <img src="https://img.shields.io/badge/speech-on--device-94560F?style=flat-square" alt="On-device speech">
     <img src="https://img.shields.io/badge/account-not_needed-94560F?style=flat-square" alt="No account needed">
   </p>
-  <p><a href="https://sayedshaun.github.io/readmee/"><strong>Visit the website</strong></a> &nbsp;•&nbsp; <a href="#features">Features</a> &nbsp;•&nbsp; <a href="#build">Build</a></p>
+  <p><a href="https://github.com/sayedshaun/readmee/releases/latest"><strong>Download the latest release</strong></a> &nbsp;•&nbsp; <a href="https://sayedshaun.github.io/readmee/">Website</a> &nbsp;•&nbsp; <a href="#features">Features</a> &nbsp;•&nbsp; <a href="#build">Build</a></p>
 </div>
 
 <p align="center">
@@ -39,9 +39,17 @@ Speech and text recognition run on the device, with no account needed. ReadMee d
 
 Password-protected PDFs and copy-protected EPUBs aren't supported.
 
+## Install
+
+1. On your Android phone (8.0 or newer), open the [latest release](https://github.com/sayedshaun/readmee/releases/latest) and download the APK.
+2. Open the file. Android asks you to allow installs from your browser the first time.
+3. Open ReadMee, download the voice and add a book.
+
+To update, install the newer APK over the old one.
+
 ## Build
 
-Requires Android 8.0+, a full JDK 17, Android SDK 35, NDK 27.1.12297006 and CMake 3.22.1.
+Requires a full JDK 17, Android SDK 35, NDK 27.1.12297006 and CMake 3.22.1.
 
 ```bash
 git clone https://github.com/sayedshaun/readmee.git
