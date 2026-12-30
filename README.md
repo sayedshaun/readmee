@@ -4,8 +4,6 @@
   <p><strong>An Android app that reads your PDFs and EPUBs aloud, on your phone.</strong></p>
   <p>
     <img src="https://img.shields.io/badge/Android-8.0%2B-2E4374?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0 or newer">
-    <img src="https://img.shields.io/badge/Kotlin-2.0-2E4374?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.0">
-    <img src="https://img.shields.io/badge/Jetpack_Compose-2E4374?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2E4374?style=for-the-badge" alt="Apache 2.0 license"></a>
   </p>
   <p>
@@ -14,7 +12,7 @@
     <img src="https://img.shields.io/badge/speech-on--device-94560F?style=flat-square" alt="On-device speech">
     <img src="https://img.shields.io/badge/account-not_needed-94560F?style=flat-square" alt="No account needed">
   </p>
-  <p><a href="https://github.com/sayedshaun/readmee/releases/latest"><strong>Download the latest release</strong></a> &nbsp;•&nbsp; <a href="https://sayedshaun.github.io/readmee/">Website</a> &nbsp;•&nbsp; <a href="#features">Features</a> &nbsp;•&nbsp; <a href="#build">Build</a></p>
+  <p><a href="https://github.com/sayedshaun/readmee/releases/latest"><strong>Download the latest release</strong></a> &nbsp;•&nbsp; <a href="https://sayedshaun.github.io/readmee/">Website</a> &nbsp;•&nbsp; <a href="#features">Features</a> &nbsp;•&nbsp; <a href="#install">Install</a></p>
 </div>
 
 <p align="center">
@@ -35,9 +33,9 @@
 | ⏱️ **Your pace** | 0.5× to 3× speed, chapters and a sleep timer |
 | 🔖 **Never lose your place** | Every book resumes where you stopped |
 
-Speech and text recognition run on the device, with no account needed. ReadMee downloads the voice once (about 145 MB), and text recognition when you first add a scanned PDF (about 31 MB or more, depending on the script). After that, it works offline.
+## Private and offline
 
-Password-protected PDFs and copy-protected EPUBs aren't supported.
+Your books are read on your phone, and you don't need an account. ReadMee downloads its voice once (about 145 MB). The first time you add a scanned PDF, it also downloads text recognition (about 31 MB, or a little more for some languages). After that, it works without internet.
 
 ## Install
 
@@ -47,22 +45,18 @@ Password-protected PDFs and copy-protected EPUBs aren't supported.
 
 To update, install the newer APK over the old one.
 
-## Build
+## Good to know
 
-Requires a full JDK 17, Android SDK 35, NDK 27.1.12297006 and CMake 3.22.1.
+- ReadMee can't open password-protected PDFs or copy-protected EPUBs.
+- It can only read books in the 31 languages its voices speak.
 
-```bash
-git clone https://github.com/sayedshaun/readmee.git
-cd readmee
-./gradlew installDebug        # install on a connected phone
-./gradlew testDebugUnitTest   # run the tests
-```
+## Help and contributing
 
-If Gradle can't find the Android SDK, set `ANDROID_HOME` or open the project in Android Studio.
+Found a problem or have an idea? [Open an issue](https://github.com/sayedshaun/readmee/issues). To build the app or help improve it, see the [contributing guide](CONTRIBUTING.md).
 
-## Built with
+## Credits
 
-Kotlin and Jetpack Compose, [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) voices through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) and [jsoup](https://jsoup.org).
+Voices by [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Text recognition by [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR).
 
 ## License
 
