@@ -5,13 +5,14 @@ Android app that reads PDFs and EPUBs aloud with on-device speech and text recog
 ## Commands
 
 ```bash
-./gradlew testDebugUnitTest   # unit tests
-./gradlew assembleDebug       # debug build
-./gradlew installDebug        # install on a connected device
-./gradlew assembleRelease     # minified build; signed if app/keystore.properties exists
+make format    # format Kotlin with ktlint
+make test      # unit tests
+make check     # formatting, Android Lint, tests and a debug build; same as CI
+make install   # install on a connected device
+make release   # minified build; signed if app/keystore.properties exists
 ```
 
-Use a full JDK 17. If the build fails with "jlink executable ... does not exist", `JAVA_HOME` points to a runtime without `jlink`.
+Run `make check` before calling a change finished. Gradle uses a JDK 17 toolchain, so a full JDK 17 must be installed. Formatting rules are in `.editorconfig`; hooks are in `.pre-commit-config.yaml`. Don't skip hooks with `--no-verify`.
 
 ## Rules
 

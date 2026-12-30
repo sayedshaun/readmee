@@ -23,9 +23,14 @@ You need:
 ```bash
 git clone https://github.com/sayedshaun/readmee.git
 cd readmee
-./gradlew installDebug        # build and install on a connected phone
-./gradlew testDebugUnitTest   # run the unit tests
+make setup     # install the git hooks
+make install   # build and install on a connected phone
+make check     # formatting, lint, tests and a debug build
 ```
+
+Run `make` to see every command. Each one wraps Gradle, so `./gradlew` works too.
+
+The hooks need [pre-commit](https://pre-commit.com). They format your Kotlin when you commit and run the unit tests when you push. If a hook changes a file, add it and commit again.
 
 If Gradle can't find the Android SDK, set `ANDROID_HOME` or open the project in Android Studio.
 
@@ -56,7 +61,7 @@ The website is on the `gh-pages` branch.
 1. Fork the repo and create a branch from `main`.
 2. Keep each pull request to one change.
 3. Add or update tests when you change how text, chapters or page layout are handled.
-4. Run the unit tests, and try the change on a phone or emulator.
+4. Run `make check`, which is also what CI runs, and try the change on a phone or emulator.
 5. Describe what changed and why. Add screenshots for visual changes.
 
 Keep books on the device: changes shouldn't upload a book or its text anywhere.

@@ -1,0 +1,32 @@
+# Install with: make setup
+exclude: ^(app/src/main/cpp/include/|gradlew|gradlew\.bat|LICENSE$)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: check-xml
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: ktlint
+        name: format Kotlin (ktlint)
+        entry: ./gradlew spotlessApply --quiet
+        language: system
+        files: \.(kt|kts)$|^\.editorconfig$
+        pass_filenames: false
+      - id: unit-tests
+        name: unit tests
+        entry: ./gradlew testDebugUnitTest --quiet
+        language: system
+        files: ^app/|\.kts$|^gradle
+        pass_filenames: false
+        stages: [pre-push]
