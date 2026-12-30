@@ -16,6 +16,13 @@
   <p><a href="https://sayedshaun.github.io/readmee/"><strong>Visit the website</strong></a> &nbsp;•&nbsp; <a href="#features">Features</a> &nbsp;•&nbsp; <a href="#build">Build</a></p>
 </div>
 
+<p align="center">
+  <img src="docs/screenshots/player.webp" width="24%" alt="Player highlighting the sentence being read">
+  <img src="docs/screenshots/library.webp" width="24%" alt="Library with a book to continue and four book covers">
+  <img src="docs/screenshots/contents.webp" width="24%" alt="Chapter list with listening times">
+  <img src="docs/screenshots/library-dark.webp" width="24%" alt="Library in the dark theme">
+</p>
+
 ## Features
 
 | | |
