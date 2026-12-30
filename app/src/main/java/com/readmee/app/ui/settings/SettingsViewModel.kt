@@ -7,6 +7,7 @@ import com.readmee.app.data.model.TtsVoice
 import com.readmee.app.data.settings.AppSettings
 import com.readmee.app.data.settings.ThemeMode
 import com.readmee.app.di.AppContainer
+import com.readmee.app.ocr.OcrScript
 import com.readmee.app.tts.ModelState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class StorageInfo(val bookCount: Int = 0, val libraryBytes: Long = 0, val modelBytes: Long = 0)
+data class StorageInfo(val bookCount: Int = 0, val libraryBytes: Long = 0, val modelBytes: Long = 0, val ocrBytes: Long = 0)
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -30,15 +31,23 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     val modelState: StateFlow<ModelState> = container.modelManager.state
 
+    /** Whether text recognition for the chosen scan language is downloaded. */
+    val ocrInstalled: StateFlow<Set<OcrScript>> = container.ocrModels.installed
+
     private val _storage = MutableStateFlow(StorageInfo())
     val storage: StateFlow<StorageInfo> = _storage.asStateFlow()
 
     init {
         viewModelScope.launch {
-            combine(container.bookRepository.observeBooks(), modelState) { books, _ -> books.size }
+            combine(container.bookRepository.observeBooks(), modelState, ocrInstalled) { books, _, _ -> books.size }
                 .collect { count ->
                     _storage.value = withContext(Dispatchers.IO) {
-                        StorageInfo(count, container.bookRepository.libraryStorageBytes(), container.modelFiles.sizeBytes())
+                        StorageInfo(
+                            bookCount = count,
+                            libraryBytes = container.bookRepository.libraryStorageBytes(),
+                            modelBytes = container.modelFiles.sizeBytes(),
+                            ocrBytes = container.ocrModels.sizeBytes(),
+                        )
                     }
                 }
         }
@@ -49,6 +58,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setTextScale(scale: Float) = viewModelScope.launch { settingsRepo.setTextScale(scale) }
     fun setAutoScroll(enabled: Boolean) = viewModelScope.launch { settingsRepo.setAutoScroll(enabled) }
     fun setKeepScreenOn(enabled: Boolean) = viewModelScope.launch { settingsRepo.setKeepScreenOn(enabled) }
+    fun deleteOcr() = container.ocrModels.delete()
     fun setVoice(voice: TtsVoice) = engine.setVoice(voice)
     fun setSpeed(speed: Float) = engine.setSpeed(speed)
 

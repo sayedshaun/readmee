@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     container = container,
                     onPickPdf = {
                         askForNotificationPermission()
-                        pdfPicker.launch(arrayOf("application/pdf"))
+                        pdfPicker.launch(arrayOf("application/pdf", "application/epub+zip"))
                     },
                     pendingBook = pendingBook.value,
                     onPendingBookConsumed = { pendingBook.value = null },

@@ -20,12 +20,17 @@ import kotlin.math.ceil
  *  2. chapter headings found in the text (several languages),
  *  3. even sections of roughly ten pages.
  */
-class PdfBoxTextExtractor(context: Context) : PdfTextExtractor {
+class PdfBoxTextExtractor(
+    context: Context,
+    private val scannedPages: ScannedPageReader? = null,
+) : PdfTextExtractor {
 
     companion object {
         private const val TAG = "PdfBoxTextExtractor"
         private const val MIN_CHAPTER_CHARS = 500
         private const val PAGES_PER_SECTION = 10
+        /** Pages with fewer letters than this in their text layer are treated as images. */
+        private const val MIN_PAGE_LETTERS = 20
 
         private val headingRegex = Regex(
             """^(?:(?:chapter|chapitre|kapitel|cap[ií]tulo|capitolo|hoofdstuk|rozdzia[łl]|глава|розділ|b[öo]l[üu]m|luku|kapitola|fejezet|part|partie|teil|parte|book|livre|buch|libro)\s+[\p{L}\p{N}]+.*|prologue|epilogue|introduction|preface|foreword|afterword|conclusion|pr[óo]logo|ep[íi]logo|prolog|epilog|einleitung|vorwort|nachwort|第[0-9一二三四五六七八九十百千]+[章节節回部].*)$""",
@@ -37,7 +42,7 @@ class PdfBoxTextExtractor(context: Context) : PdfTextExtractor {
         PDFBoxResourceLoader.init(context.applicationContext)
     }
 
-    override fun extract(file: File, onProgress: (Float) -> Unit): PdfTextExtractor.Result {
+    override suspend fun extract(file: File, onProgress: ImportProgressListener): PdfTextExtractor.Result {
         val document = try {
             PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly())
         } catch (e: InvalidPasswordException) {
@@ -51,12 +56,12 @@ class PdfBoxTextExtractor(context: Context) : PdfTextExtractor {
             val pageCount = doc.numberOfPages
             val meta = doc.documentInformation
             val info = PdfTextExtractor.PdfInfo(
-                title = TextCleaner.cleanTitle(meta?.title),
+                title = TextCleaner.titleFromFileName(meta?.title),
                 author = meta?.author?.trim()?.takeIf { it.isNotEmpty() && it.length < 120 },
                 pageCount = pageCount,
             )
 
-            // 1. Extract every page as lines (85% of the progress bar).
+            // 1. Extract every page's text layer as lines.
             val stripper = PDFTextStripper().apply {
                 lineSeparator = "\n"
                 paragraphEnd = "\n"
@@ -72,8 +77,26 @@ class PdfBoxTextExtractor(context: Context) : PdfTextExtractor {
                     ""
                 }
                 rawPages += text.split('\n')
-                onProgress(page.toFloat() / pageCount * 0.85f)
+                onProgress.onProgress(page.toFloat() / pageCount, ImportStage.Reading)
             }
+
+            // 2. Pages without a text layer (scans, photos of pages) are read with OCR.
+            val imagePages = rawPages.indices.filter { i -> rawPages[i].sumOf { l -> l.count(Char::isLetter) } < MIN_PAGE_LETTERS }
+            val reader = scannedPages
+            // A few image-only pages in a text book (figures, blank pages) don't justify a model download.
+            val worthIt = imagePages.size >= maxOf(1, pageCount / 10) || reader?.isReady() == true
+            if (reader != null && imagePages.isNotEmpty() && worthIt) {
+                val mostlyScanned = imagePages.size > pageCount / 2
+                try {
+                    reader.read(file, imagePages, onProgress).forEach { (index, lines) -> rawPages[index] = lines }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "OCR failed", e)
+                    if (mostlyScanned) throw e
+                }
+            }
+            onProgress.onProgress(1f, ImportStage.Chapters)
 
             val pages = TextCleaner.stripPageFurniture(rawPages)
             val letterCount = pages.sumOf { lines -> lines.sumOf { l -> l.count(Char::isLetter) } }
@@ -87,7 +110,6 @@ class PdfBoxTextExtractor(context: Context) : PdfTextExtractor {
                 outline.size >= 2 -> chaptersFromOutline(outline, pages)
                 else -> chaptersFromHeadings(pages) ?: chaptersFromSections(pages, info.title)
             }
-            onProgress(1f)
 
             val result = chapters.filter { it.content.any(Char::isLetter) }
             if (result.isEmpty()) throw PdfNoTextException()

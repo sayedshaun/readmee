@@ -78,6 +78,25 @@ class TextPipelineTest {
         assertEquals("es", LanguageDetector.detect("El perro de la casa es muy grande y los niños que viven en la ciudad lo quieren mucho para jugar con una pelota en el parque del barrio."))
         assertEquals("de", LanguageDetector.detect("Der Hund ist nicht groß, aber die Kinder spielen mit dem Ball auf der Straße und das ist eine schöne Sache, die sich zu sehen lohnt mit den Eltern."))
         assertEquals("bn", LanguageDetector.detect("আমার সোনার বাংলা, আমি তোমায় ভালোবাসি। চিরদিন তোমার আকাশ, তোমার বাতাস"))
+        assertEquals("bg", LanguageDetector.detect("Някъде далеч в планината живееше старец, който всеки ден ходеше до реката и събираше камъни за своята къща."))
+        assertEquals("ru", LanguageDetector.detect("Где-то далеко в горах жил старик, который каждый день ходил к реке и собирал камни для своего дома."))
+        // Swahili is not a voice language: the detector never returns it.
+        assertEquals("en", LanguageDetector.detect("Watoto wa shule walikuwa wanacheza mpira katika uwanja na walimu wao walikuwa wanaangalia kwa furaha sana leo hii."))
+        assertTrue(LanguageDetector.isUnspeakable("bn"))
+        assertFalse(LanguageDetector.isUnspeakable("ru"))
+    }
+
+    @Test
+    fun bookLanguageAcceptsOnlyVoiceLanguages() {
+        val english = "The quick brown fox jumps over the lazy dog and it was the best of times, it was the worst of times, and that is all there is to it."
+        assertEquals("en", LanguageDetector.bookLanguage(english, null))
+        assertEquals("de", LanguageDetector.bookLanguage("Kurz.", "de-DE"))
+        assertEquals("en", LanguageDetector.bookLanguage("Short.", null))
+        // Bengali text, and a declared language the voices don't speak, are both refused.
+        val bengali = runCatching { LanguageDetector.bookLanguage("আমার সোনার বাংলা, আমি তোমায় ভালোবাসি। চিরদিন তোমার আকাশ", "bn") }
+        assertTrue(bengali.exceptionOrNull() is com.readmee.app.pdf.UnsupportedLanguageException)
+        val swahili = runCatching { LanguageDetector.bookLanguage("Watoto wa shule walikuwa wanacheza mpira.", "sw") }
+        assertTrue(swahili.exceptionOrNull() is com.readmee.app.pdf.UnsupportedLanguageException)
         assertEquals("ja", LanguageDetector.detect("これは日本語の文章です。今日はとても良い天気ですね。"))
         assertEquals("ru", LanguageDetector.detect("Это предложение написано на русском языке для проверки."))
         assertEquals("ar", LanguageDetector.detect("هذه جملة مكتوبة باللغة العربية للاختبار فقط"))

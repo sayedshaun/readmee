@@ -1,5 +1,12 @@
 package com.readmee.app.ui.library
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.outlined.DocumentScanner
+import com.readmee.app.pdf.ImportStage
+import com.readmee.app.service.describe
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -80,6 +87,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -168,9 +177,10 @@ fun LibraryScreen(
                     onClick = onAddPdf,
                     expanded = fabExpanded,
                     icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                    text = { Text("Add PDF") },
+                    text = { Text("Add book") },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.semantics { contentDescription = "Add book" },
                 )
             }
         },
@@ -546,37 +556,69 @@ fun VoiceSetupCard(state: ModelState, onDownload: () -> Unit, modifier: Modifier
 
 @Composable
 private fun ImportCard(progress: ImportProgress) {
+    val stage = progress.stage
+    val animated by animateFloatAsState(progress.progress.coerceIn(0f, 1f), tween(450), label = "import")
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(18.dp)) {
-            Text(
-                "Preparing “${progress.fileName}”",
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                buildString {
-                    append(if (progress.progress < 0.85f) "Reading pages" else "Finding chapters")
-                    append(" · ${(progress.progress * 100).toInt()}%")
-                    if (progress.queued > 0) append(" · ${progress.queued} more waiting")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            LinearProgressIndicator(
-                progress = { progress.progress },
-                modifier = Modifier.fillMaxWidth().height(4.dp),
-                strokeCap = StrokeCap.Round,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                gapSize = 0.dp,
-                drawStopIndicator = {},
-            )
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                AnimatedContent(stage::class, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) }, label = "stage") { kind ->
+                    Icon(
+                        when (kind) {
+                            ImportStage.DownloadingOcr::class -> Icons.Outlined.CloudDownload
+                            ImportStage.Recognizing::class -> Icons.Outlined.DocumentScanner
+                            else -> Icons.AutoMirrored.Outlined.MenuBook
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    progress.fileName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    buildString {
+                        append(stage.describe(progress.progress))
+                        if (progress.queued > 0) append(" · ${progress.queued} more waiting")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(10.dp))
+                if (stage == ImportStage.Chapters) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        strokeCap = StrokeCap.Round,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        gapSize = 0.dp,
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        progress = { animated },
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        strokeCap = StrokeCap.Round,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
         }
     }
 }
@@ -616,13 +658,13 @@ private fun EmptyLibrary(
         }
         Spacer(Modifier.height(28.dp))
         Text(
-            "Listen to any PDF",
+            "Listen to any book",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "Add a book, paper or report and ReadMee reads it to you in a natural voice — right on your phone.",
+            "Add a PDF or EPUB — even a scanned book — and ReadMee reads it to you in a natural voice, right on your phone.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -636,7 +678,7 @@ private fun EmptyLibrary(
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null)
             Spacer(Modifier.width(10.dp))
-            Text("Add a PDF", style = MaterialTheme.typography.titleMedium)
+            Text("Add a book", style = MaterialTheme.typography.titleMedium)
         }
         AnimatedVisibility(visible = modelState !is ModelState.Ready, enter = fadeIn(), exit = fadeOut()) {
             VoiceSetupCard(modelState, onDownloadModel, Modifier.padding(top = 32.dp).widthIn(max = 420.dp))
@@ -645,6 +687,7 @@ private fun EmptyLibrary(
         Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Feature(Icons.Outlined.Lock, "Private and offline", "Text and speech are processed on your device.")
             Feature(Icons.AutoMirrored.Outlined.TextSnippet, "Follow along", "The sentence being read is highlighted. Tap any line to jump there.")
+            Feature(Icons.Outlined.DocumentScanner, "Scans and EPUBs too", "Scanned pages are recognized on your phone; EPUBs open instantly.")
             Feature(Icons.Rounded.Bookmark, "Never lose your place", "Every book resumes exactly where you stopped.")
         }
         Spacer(Modifier.height(32.dp))

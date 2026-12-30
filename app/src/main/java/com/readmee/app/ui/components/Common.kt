@@ -51,11 +51,11 @@ fun EqualizerIcon(
     }
 }
 
-/** "3 h 20 min", "12 min", "< 1 min". */
+/** "3 h 20 min", "12 min", "1 min" (never "0 min"). */
 fun formatDuration(seconds: Long): String {
     val minutes = (seconds + 30) / 60
     return when {
-        seconds < 60 -> "< 1 min"
+        seconds < 90 -> "1 min"
         minutes < 60 -> "$minutes min"
         else -> {
             val h = minutes / 60

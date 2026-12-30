@@ -21,6 +21,7 @@ if (keystorePropsFile.exists()) {
 android {
     namespace = "com.readmee.app"
     compileSdk = 35
+    ndkVersion = "27.1.12297006"
 
     defaultConfig {
         applicationId = "com.readmee.app"
@@ -93,6 +94,18 @@ android {
         }
     }
 
+    // Small JNI bridge so text recognition can use sherpa-onnx's bundled ONNX Runtime.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true // android.util.Log in JVM tests
+    }
+
     androidResources {
         noCompress += listOf("onnx", "bin", "json")
     }
@@ -134,6 +147,9 @@ dependencies {
 
     // PDF text extraction
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+
+    // EPUB reading (tolerant HTML parsing)
+    implementation("org.jsoup:jsoup:1.18.3")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

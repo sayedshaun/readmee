@@ -70,39 +70,39 @@ object PlaybackSpeeds {
     }
 }
 
-/** Languages supported by Supertonic 3. */
+/** The 31 languages Supertonic 3 speaks (the model rejects any other code). */
 enum class TtsLanguage(val code: String, val displayName: String, val nativeName: String) {
     ENGLISH("en", "English", "English"),
-    SPANISH("es", "Spanish", "Español"),
+    ARABIC("ar", "Arabic", "العربية"),
+    BULGARIAN("bg", "Bulgarian", "Български"),
+    CROATIAN("hr", "Croatian", "Hrvatski"),
+    CZECH("cs", "Czech", "Čeština"),
+    DANISH("da", "Danish", "Dansk"),
+    DUTCH("nl", "Dutch", "Nederlands"),
+    ESTONIAN("et", "Estonian", "Eesti"),
+    FINNISH("fi", "Finnish", "Suomi"),
     FRENCH("fr", "French", "Français"),
     GERMAN("de", "German", "Deutsch"),
+    GREEK("el", "Greek", "Ελληνικά"),
+    HINDI("hi", "Hindi", "हिन्दी"),
+    HUNGARIAN("hu", "Hungarian", "Magyar"),
+    INDONESIAN("id", "Indonesian", "Bahasa Indonesia"),
     ITALIAN("it", "Italian", "Italiano"),
-    PORTUGUESE("pt", "Portuguese", "Português"),
-    CHINESE("zh", "Chinese", "中文"),
     JAPANESE("ja", "Japanese", "日本語"),
     KOREAN("ko", "Korean", "한국어"),
-    RUSSIAN("ru", "Russian", "Русский"),
-    ARABIC("ar", "Arabic", "العربية"),
-    HINDI("hi", "Hindi", "हिन्दी"),
-    BENGALI("bn", "Bengali", "বাংলা"),
-    TURKISH("tr", "Turkish", "Türkçe"),
-    DUTCH("nl", "Dutch", "Nederlands"),
+    LATVIAN("lv", "Latvian", "Latviešu"),
+    LITHUANIAN("lt", "Lithuanian", "Lietuvių"),
     POLISH("pl", "Polish", "Polski"),
-    UKRAINIAN("uk", "Ukrainian", "Українська"),
-    GREEK("el", "Greek", "Ελληνικά"),
-    CZECH("cs", "Czech", "Čeština"),
+    PORTUGUESE("pt", "Portuguese", "Português"),
     ROMANIAN("ro", "Romanian", "Română"),
-    HUNGARIAN("hu", "Hungarian", "Magyar"),
-    FINNISH("fi", "Finnish", "Suomi"),
+    RUSSIAN("ru", "Russian", "Русский"),
+    SLOVAK("sk", "Slovak", "Slovenčina"),
+    SLOVENIAN("sl", "Slovenian", "Slovenščina"),
+    SPANISH("es", "Spanish", "Español"),
     SWEDISH("sv", "Swedish", "Svenska"),
-    DANISH("da", "Danish", "Dansk"),
-    NORWEGIAN("no", "Norwegian", "Norsk"),
-    THAI("th", "Thai", "ไทย"),
-    VIETNAMESE("vi", "Vietnamese", "Tiếng Việt"),
-    INDONESIAN("id", "Indonesian", "Bahasa Indonesia"),
-    MALAY("ms", "Malay", "Bahasa Melayu"),
-    TAGALOG("tl", "Tagalog", "Tagalog"),
-    SWAHILI("sw", "Swahili", "Kiswahili");
+    TURKISH("tr", "Turkish", "Türkçe"),
+    UKRAINIAN("uk", "Ukrainian", "Українська"),
+    VIETNAMESE("vi", "Vietnamese", "Tiếng Việt");
 
     companion object {
         fun fromCode(code: String): TtsLanguage = entries.find { it.code == code } ?: ENGLISH

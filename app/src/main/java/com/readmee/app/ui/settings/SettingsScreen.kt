@@ -1,5 +1,16 @@
 package com.readmee.app.ui.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.readmee.app.data.model.TtsLanguage
+import com.readmee.app.data.settings.SettingsRepository
+import com.readmee.app.ocr.OcrScript
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,6 +84,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val modelState by viewModel.modelState.collectAsStateWithLifecycle()
     val storage by viewModel.storage.collectAsStateWithLifecycle()
+    val ocrInstalled by viewModel.ocrInstalled.collectAsStateWithLifecycle()
+    var confirmDeleteOcr by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirmDeleteModel by remember { mutableStateOf(false) }
 
@@ -223,6 +236,25 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
 
             item {
+                Section("Scanned PDFs") {
+                    val installed = ocrInstalled.isNotEmpty()
+                    Row(
+                        icon = Icons.Outlined.DocumentScanner,
+                        title = "Text recognition",
+                        subtitle = if (installed) "Installed · ${formatBytes(storage.ocrBytes)} · works offline"
+                        else "Reads scanned PDFs and finds their language by itself. Downloads the first time you add a scan (about 31 MB).",
+                        below = if (installed) {
+                            {
+                                TextButton(onClick = { confirmDeleteOcr = true }) {
+                                    Text("Remove from device", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        } else null,
+                    )
+                }
+            }
+
+            item {
                 Section("Storage") {
                     Row(
                         icon = Icons.Outlined.Storage,
@@ -236,10 +268,25 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 Section("About") {
                     Row(icon = Icons.Outlined.Lock, title = "Private by design", subtitle = "Your books are converted to speech on this device. Nothing is uploaded.")
                     Row(icon = Icons.Outlined.AutoStories, title = "ReadMee", subtitle = "Version ${BuildConfig.VERSION_NAME}")
-                    Row(icon = Icons.Outlined.Info, title = "Open source", subtitle = "Apache 2.0 · Speech by Supertonic 3 via sherpa-onnx")
+                    Row(icon = Icons.Outlined.Info, title = "Open source", subtitle = "Apache 2.0 · Speech by Supertonic 3 via sherpa-onnx · Text recognition by PaddleOCR")
                 }
             }
         }
+    }
+
+
+    if (confirmDeleteOcr) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteOcr = false },
+            title = { Text("Remove text recognition?") },
+            text = { Text("It downloads again automatically the next time you add a scanned PDF.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.deleteOcr(); confirmDeleteOcr = false }) {
+                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteOcr = false }) { Text("Cancel") } },
+        )
     }
 
     if (confirmDeleteModel) {
@@ -283,9 +330,15 @@ private fun Row(
     title: String,
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(16.dp))
@@ -306,3 +359,4 @@ private fun Row(
 @Composable
 private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) =
     Row(icon = icon, title = title, subtitle = subtitle, trailing = { Switch(checked = checked, onCheckedChange = onChange) })
+

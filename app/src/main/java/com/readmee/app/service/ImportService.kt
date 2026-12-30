@@ -18,9 +18,13 @@ import androidx.core.content.ContextCompat
 import com.readmee.app.MainActivity
 import com.readmee.app.R
 import com.readmee.app.ReadMeeApp
+import com.readmee.app.pdf.EpubDrmException
+import com.readmee.app.pdf.ImportStage
+import com.readmee.app.pdf.OcrUnavailableException
 import com.readmee.app.pdf.PdfNoTextException
 import com.readmee.app.pdf.PdfPasswordProtectedException
 import com.readmee.app.pdf.PdfUnreadableException
+import com.readmee.app.pdf.UnsupportedLanguageException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +42,21 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Progress of the import currently running. */
-data class ImportProgress(val fileName: String, val progress: Float, val queued: Int)
+data class ImportProgress(
+    val fileName: String,
+    val progress: Float,
+    val queued: Int,
+    val stage: ImportStage = ImportStage.Reading,
+)
+
+/** A short, human description of an import stage. */
+fun ImportStage.describe(progress: Float): String = when (this) {
+    ImportStage.Reading -> "Reading pages · ${(progress * 100).toInt()}%"
+    is ImportStage.DownloadingOcr ->
+        "Downloading text recognition · ${bytesDone / 1_000_000} of ${(bytesTotal / 1_000_000).coerceAtLeast(1)} MB"
+    is ImportStage.Recognizing -> "Recognizing scanned pages · $page of $pageCount"
+    ImportStage.Chapters -> "Finding chapters"
+}
 
 sealed interface ImportEvent {
     data class Imported(val bookId: String, val title: String) : ImportEvent
@@ -111,16 +129,16 @@ class ImportService : Service() {
         _progress.value = ImportProgress(baseName, 0f, queued - 1)
         updateProgress(baseName, 0f)
 
-        val temp = File.createTempFile("import", ".pdf", cacheDir)
+        val temp = File.createTempFile("import", ".book", cacheDir)
         try {
             withContext(Dispatchers.IO) {
                 contentResolver.openInputStream(uri)?.use { input ->
                     temp.outputStream().use { input.copyTo(it) }
                 } ?: throw PdfUnreadableException(null)
             }
-            val book = container.bookRepository.importPdf(temp, baseName) { p ->
-                _progress.value = ImportProgress(baseName, p, queued - 1)
-                updateProgress(baseName, p)
+            val book = container.bookRepository.importBook(temp, baseName) { p, stage ->
+                _progress.value = ImportProgress(baseName, p, queued - 1, stage)
+                updateProgress(baseName, p, stage)
             }
             _events.tryEmit(ImportEvent.Imported(book.id, book.title))
             showResult(getString(R.string.import_done_title), book.title, book.id)
@@ -129,7 +147,8 @@ class ImportService : Service() {
         } catch (e: Throwable) {
             Log.e(TAG, "Import failed for $name", e)
             val message = when (e) {
-                is PdfPasswordProtectedException, is PdfNoTextException, is PdfUnreadableException -> e.message!!
+                is PdfPasswordProtectedException, is PdfNoTextException, is PdfUnreadableException,
+                is OcrUnavailableException, is EpubDrmException, is UnsupportedLanguageException -> e.message!!
                 is SecurityException -> "ReadMee no longer has permission to open this file."
                 is OutOfMemoryError -> "This PDF is too large to import on this device."
                 else -> "Something went wrong while importing."
@@ -147,7 +166,7 @@ class ImportService : Service() {
                 if (c.moveToFirst()) c.getString(0)?.let { return it }
             }
         }
-        return uri.lastPathSegment?.substringAfterLast('/') ?: "Document.pdf"
+        return uri.lastPathSegment?.substringAfterLast('/') ?: "Document"
     }
 
     private fun goForeground(notification: Notification) {
@@ -161,19 +180,20 @@ class ImportService : Service() {
         }
     }
 
-    private fun updateProgress(name: String, progress: Float) {
+    private fun updateProgress(name: String, progress: Float, stage: ImportStage = ImportStage.Reading) {
         val now = System.currentTimeMillis()
         if (now - lastNotified < 400 && progress < 1f) return
         lastNotified = now
         getSystemService(NotificationManager::class.java)
-            .notify(NOTIFICATION_ID, buildProgressNotification(name, progress))
+            .notify(NOTIFICATION_ID, buildProgressNotification(name, progress, stage.describe(progress)))
     }
 
-    private fun buildProgressNotification(text: String, progress: Float): Notification =
+    private fun buildProgressNotification(text: String, progress: Float, detail: String? = null): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_import)
             .setContentTitle(getString(R.string.import_in_progress))
             .setContentText(text)
+            .setSubText(detail)
             .setProgress(100, (progress * 100).toInt(), progress <= 0f)
             .setContentIntent(openAppIntent(null))
             .setOngoing(true)

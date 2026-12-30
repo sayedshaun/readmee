@@ -126,12 +126,20 @@ object TextCleaner {
             block == Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS
     }
 
+    /** A readable title from a file name: "the-time_machine.epub" → "The time machine". */
+    fun titleFromFileName(name: String?): String? {
+        var t = cleanTitle(name) ?: return null
+        if (' ' !in t && ('-' in t || '.' in t)) t = t.replace(Regex("""[-.]+"""), " ").trim()
+        if (t == t.lowercase()) t = t.replaceFirstChar { it.titlecase() }
+        return t
+    }
+
     /** Cleans PDF metadata titles such as "Microsoft Word - draft_v2.docx". */
     fun cleanTitle(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
         var t = raw.trim()
             .replace(Regex("""^(Microsoft Word|Microsoft PowerPoint|Word)\s*-\s*""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\.(pdf|docx?|odt|rtf|txt|pages|tex)$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\.(pdf|epub|docx?|odt|rtf|txt|pages|tex)$""", RegexOption.IGNORE_CASE), "")
             .replace('_', ' ')
             .replace(Regex("""\s+"""), " ")
             .trim()

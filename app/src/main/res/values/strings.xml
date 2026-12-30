@@ -5,7 +5,7 @@
     <string name="notification_channel_name">Playback</string>
     <string name="notification_channel_description">Controls for the book you are listening to</string>
     <string name="import_channel_name">Importing books</string>
-    <string name="import_channel_description">Progress while PDFs are prepared for listening</string>
+    <string name="import_channel_description">Progress while books are prepared for listening</string>
 
     <string name="notification_reading">Listening</string>
     <string name="notification_finished">Finished</string>

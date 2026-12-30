@@ -2,46 +2,26 @@ package com.readmee.app.tts
 
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import com.readmee.app.net.ResumableDownloader
+import com.readmee.app.net.SizeManifest
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.coroutineContext
 
 /** Location and completeness of the on-device voice model. */
 class ModelFiles(context: Context) {
     val dir = File(context.applicationContext.filesDir, "tts-model")
 
-    private val manifest = File(dir, "manifest.txt")
+    private val manifest = SizeManifest(File(dir, "manifest.txt"))
 
     /** Complete only when every file matches the size recorded after a verified download. */
-    fun isComplete(): Boolean {
-        if (!manifest.exists()) return false
-        val sizes = runCatching {
-            manifest.readLines().mapNotNull { line ->
-                val (name, size) = line.split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
-                name to size.trim().toLong()
-            }.toMap()
-        }.getOrNull() ?: return false
-        return FILES.all { name ->
-            val expected = sizes[name] ?: return false
-            File(dir, name).length() == expected
-        }
-    }
+    fun isComplete(): Boolean = manifest.matches(dir, FILES)
 
-    fun writeManifest(sizes: Map<String, Long>) {
-        manifest.writeText(sizes.entries.joinToString("\n") { "${it.key}=${it.value}" })
-    }
+    fun writeManifest(sizes: Map<String, Long>) = manifest.write(sizes)
 
     fun sizeBytes(): Long = FILES.sumOf { File(dir, it).length() }
 
@@ -80,11 +60,7 @@ class ModelManager(
             "https://huggingface.co/SayedShaun/supertonic-3-sherpa-onnx-int8/resolve/main"
     }
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
+    private val downloader = ResumableDownloader()
 
     private val _state = MutableStateFlow<ModelState>(
         if (files.isComplete()) ModelState.Ready else ModelState.NotDownloaded
@@ -101,7 +77,7 @@ class ModelManager(
         job = scope.launch {
             _state.value = ModelState.Downloading(0f, 0, 0)
             try {
-                withContext(Dispatchers.IO) { downloadAll() }
+                downloadAll()
                 _state.value = ModelState.Ready
                 // Warm the engine so the first play starts quickly.
                 tts.initialize()
@@ -131,85 +107,14 @@ class ModelManager(
     }
 
     private suspend fun downloadAll() {
-        files.dir.mkdirs()
-
-        // Exact sizes from the server; existing files that match are kept.
-        val sizes = ModelFiles.FILES.associateWith { name ->
-            contentLength(name).takeIf { it > 0 }
-                ?: throw IOException("Couldn't reach the download server")
+        val items = ModelFiles.FILES.map { ResumableDownloader.Item("$BASE_URL/$it", File(files.dir, it)) }
+        val sizes = downloader.download(items) { done, total ->
+            _state.value = ModelState.Downloading(
+                progress = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f,
+                bytesDone = done,
+                bytesTotal = total,
+            )
         }
-        val total = sizes.values.sum()
-        var done = 0L
-        val pending = ModelFiles.FILES.filter { name ->
-            val dest = File(files.dir, name)
-            if (dest.length() == sizes.getValue(name)) {
-                done += dest.length(); false
-            } else {
-                dest.delete(); true
-            }
-        }
-        done += pending.sumOf { File(files.dir, "$it.part").length() }
-
-        for (name in pending) {
-            coroutineContext.ensureActive()
-            val expected = sizes.getValue(name)
-            val dest = File(files.dir, name)
-            val part = File(files.dir, "$name.part")
-            if (part.length() > expected) {
-                done -= part.length()
-                part.delete()
-            }
-            val existing = part.length()
-            if (existing < expected) {
-                val request = Request.Builder().url("$BASE_URL/$name")
-                    .header("Accept-Encoding", "identity") // exact bytes, so sizes and Range offsets line up
-                    .apply { if (existing > 0) header("Range", "bytes=$existing-") }
-                    .build()
-
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) throw IllegalStateException("Server error ${response.code} for $name")
-                    val append = response.code == 206
-                    if (!append) done -= existing
-                    val body = response.body ?: throw IOException("Empty response for $name")
-                    body.byteStream().use { input ->
-                        FileOutputStream(part, append).use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            var lastEmit = 0L
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val read = input.read(buffer)
-                                if (read < 0) break
-                                output.write(buffer, 0, read)
-                                done += read
-                                val now = System.currentTimeMillis()
-                                if (now - lastEmit > 150) {
-                                    lastEmit = now
-                                    _state.value = ModelState.Downloading(
-                                        progress = (done.toFloat() / total).coerceIn(0f, 1f),
-                                        bytesDone = done,
-                                        bytesTotal = total,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (part.length() != expected) {
-                part.delete()
-                throw IOException("Incomplete download for $name")
-            }
-            if (!part.renameTo(dest)) throw IOException("Could not save $name")
-        }
-        files.writeManifest(sizes)
-    }
-
-    private fun contentLength(name: String): Long {
-        val request = Request.Builder().url("$BASE_URL/$name").head()
-            .header("Accept-Encoding", "identity")
-            .build()
-        client.newCall(request).execute().use { response ->
-            return response.header("Content-Length")?.toLongOrNull() ?: -1L
-        }
+        files.writeManifest(sizes.mapKeys { it.key.name })
     }
 }

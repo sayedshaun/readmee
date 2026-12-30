@@ -78,7 +78,6 @@ class PlayerViewModel(
     }
 
     fun setSpeed(speed: Float) = engine.setSpeed(speed)
-    fun setLanguage(code: String) = engine.setLanguage(code)
     fun setSleepTimer(minutes: Int) = engine.setSleepTimer(minutes)
     fun setSleepAtChapterEnd() = engine.setSleepAtChapterEnd()
     fun cancelSleepTimer() = engine.cancelSleepTimer()

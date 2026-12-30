@@ -31,3 +31,9 @@
 # Keep ONNX runtime
 -dontwarn com.microsoft.onnxruntime.**
 -keep class com.microsoft.onnxruntime.** { *; }
+
+# Text recognition JNI bridge (src/main/cpp/onnx_model.c)
+-keepclasseswithmembernames class com.readmee.app.ocr.OnnxModel** { native <methods>; }
+
+# jsoup: optional regex engine
+-dontwarn com.google.re2j.**

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,7 +43,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.rounded.Check
@@ -60,7 +60,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -112,7 +111,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readmee.app.data.model.Book
 import com.readmee.app.data.model.PlaybackSpeeds
-import com.readmee.app.data.model.TtsLanguage
 import com.readmee.app.data.model.TtsVoice
 import com.readmee.app.playback.PlayerState
 import com.readmee.app.playback.PlayerStatus
@@ -131,7 +129,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private enum class Sheet { Chapters, Speed, Voice, Language, Sleep }
+private enum class Sheet { Chapters, Speed, Voice, Sleep }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -228,7 +226,6 @@ fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
         Sheet.Chapters -> ChaptersSheet(state, onSelect = { viewModel.seekToChapter(it); sheet = null }, onDismiss = { sheet = null })
         Sheet.Speed -> SpeedSheet(state.speed, viewModel::setSpeed, onDismiss = { sheet = null })
         Sheet.Voice -> VoiceSheet(state.voice, onSelect = viewModel::setVoice, onDismiss = { sheet = null })
-        Sheet.Language -> LanguageSheet(state.language, onSelect = { viewModel.setLanguage(it); sheet = null }, onDismiss = { sheet = null })
         Sheet.Sleep -> SleepSheet(
             current = state.sleepTimer,
             onMinutes = { viewModel.setSleepTimer(it); sheet = null },
@@ -319,6 +316,11 @@ private fun ReadingView(
         lineHeight = ReadingTextStyle.lineHeight * textScale,
     )
     val highlight = MaterialTheme.colorScheme.tertiaryContainer
+    val titleIsFirst = remember(state.chapterIndex, text) { titleOpensText(state) }
+    val titleStyle = MaterialTheme.typography.headlineMedium.copy(
+        fontSize = MaterialTheme.typography.headlineMedium.fontSize * textScale,
+        lineHeight = MaterialTheme.typography.headlineMedium.lineHeight * textScale,
+    )
     val textColor = MaterialTheme.colorScheme.onSurface
     val fade = MaterialTheme.colorScheme.background
 
@@ -344,11 +346,12 @@ private fun ReadingView(
                     animationSpec = tween(400),
                     label = "paragraph",
                 )
+                val isTitle = p.index == 0 && titleIsFirst
                 ParagraphText(
                     text = paragraphText,
                     highlight = range,
                     highlightColor = highlight,
-                    style = baseStyle.copy(color = color),
+                    style = if (isTitle) titleStyle.copy(color = color) else baseStyle.copy(color = color),
                     onTap = tap,
                     onLayout = onLayout,
                 )
@@ -386,32 +389,36 @@ private fun ReadingView(
     }
 }
 
+/** Titles that carry their own number ("Chapter 3", "III. The Machine", "2: Home") need no "Chapter n" label. */
+private val numberedTitle = Regex(
+    """^(?:(?:chapter|chapitre|kapitel|cap[ií]tulo|capitolo|hoofdstuk|rozdzia[łl]|глава|розділ|part|partie|teil|parte|book|livre|buch|libro)\b|[0-9]+[.:)\s]|[IVXLC]+[.:)]\s|第)""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** True when the chapter text opens with its own title, which is then styled as the heading. */
+private fun titleOpensText(state: PlayerState): Boolean {
+    val title = state.currentChapter?.title?.trim() ?: return false
+    return state.chapterText.substringBefore("\n\n").trim().equals(title, ignoreCase = true)
+}
+
 @Composable
 private fun ChapterHeading(state: PlayerState) {
     val chapter = state.currentChapter ?: return
-    Column(Modifier.padding(top = 12.dp, bottom = 12.dp)) {
-        if (state.chapters.size > 1) {
-            Text(
-                "CHAPTER ${state.chapterIndex + 1}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 2.sp,
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        // Many PDFs repeat the chapter title as the first line; then the text shows it.
-        val firstLine = state.chapterText.substringBefore("\n\n").trim()
-        if (!firstLine.equals(chapter.title.trim(), ignoreCase = true)) {
-            Text(chapter.title, style = MaterialTheme.typography.headlineSmall)
-        }
-        Spacer(Modifier.height(10.dp))
+    val duration = formatDuration(chapterSeconds(state, state.chapterIndex))
+    val label = if (state.chapters.size > 1 && !numberedTitle.containsMatchIn(chapter.title.trim())) {
+        "Chapter ${state.chapterIndex + 1} · $duration"
+    } else duration
+    Column(Modifier.padding(top = 20.dp)) {
         Text(
-            "${formatDuration(chapterSeconds(state, state.chapterIndex))} · ${state.voice.displayName}",
+            label.uppercase(),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 1.6.sp,
         )
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(Modifier.width(40.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        if (!titleOpensText(state)) {
+            Spacer(Modifier.height(10.dp))
+            Text(chapter.title, style = MaterialTheme.typography.headlineMedium)
+        }
     }
 }
 
@@ -568,7 +575,6 @@ private fun ControlPanel(
                 PillButton(Icons.Outlined.Speed, PlaybackSpeeds.label(state.speed), Modifier.weight(1f)) { onOpenSheet(Sheet.Speed) }
                 PillButton(Icons.Outlined.RecordVoiceOver, state.voice.displayName, Modifier.weight(1f)) { onOpenSheet(Sheet.Voice) }
                 SleepPill(state.sleepTimer, Modifier.weight(1f)) { onOpenSheet(Sheet.Sleep) }
-                PillButton(Icons.Outlined.Language, state.language.uppercase(), Modifier.weight(0.8f)) { onOpenSheet(Sheet.Language) }
             }
         }
     }
@@ -765,7 +771,7 @@ private fun ChaptersSheet(state: PlayerState, onSelect: (Int) -> Unit, onDismiss
     PlayerSheet(onDismiss) {
         SheetTitle("Contents", "${state.chapters.size} chapters · ${formatDuration(state.chapters.indices.sumOf { chapterSeconds(state, it) })}")
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = (state.chapterIndex - 2).coerceAtLeast(0))
-        LazyColumn(state = listState, modifier = Modifier.height(480.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp)) {
             itemsIndexed(state.chapters, key = { _, c -> c.id }) { index, chapter ->
                 val current = index == state.chapterIndex
                 Row(
@@ -845,7 +851,7 @@ private fun SpeedSheet(speed: Float, onChange: (Float) -> Unit, onDismiss: () ->
 private fun VoiceSheet(current: TtsVoice, onSelect: (TtsVoice) -> Unit, onDismiss: () -> Unit) {
     PlayerSheet(onDismiss) {
         SheetTitle("Voice", "Tap a voice to hear it.")
-        LazyColumn(Modifier.height(460.dp)) {
+        LazyColumn(Modifier.heightIn(max = 480.dp)) {
             listOf("Female" to TtsVoice.entries.filter { it.isFemale }, "Male" to TtsVoice.entries.filter { !it.isFemale })
                 .forEach { (group, voices) ->
                     item(key = group) {
@@ -882,27 +888,6 @@ private fun VoiceSheet(current: TtsVoice, onSelect: (TtsVoice) -> Unit, onDismis
                         }
                     }
                 }
-        }
-    }
-}
-
-@Composable
-private fun LanguageSheet(current: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
-    PlayerSheet(onDismiss) {
-        SheetTitle("Reading language", "Detected from the book's text. Change it if the voice sounds wrong.")
-        val languages = remember { TtsLanguage.entries.sortedBy { it.displayName } }
-        val start = languages.indexOfFirst { it.code == current }.coerceAtLeast(0)
-        LazyColumn(state = rememberLazyListState((start - 3).coerceAtLeast(0)), modifier = Modifier.height(460.dp)) {
-            itemsIndexed(languages, key = { _, l -> l.code }) { _, language ->
-                SelectableRow(selected = language.code == current, onClick = { onSelect(language.code) }) {
-                    Column(Modifier.weight(1f)) {
-                        Text(language.nativeName, style = MaterialTheme.typography.bodyLarge)
-                        if (language.nativeName != language.displayName) {
-                            Text(language.displayName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
         }
     }
 }

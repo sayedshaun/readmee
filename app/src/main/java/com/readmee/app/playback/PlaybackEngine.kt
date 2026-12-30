@@ -127,6 +127,10 @@ class PlaybackEngine(
 
     private var session: Job? = null
     private var sessionId = 0
+    /** Set when the open book is in a language no voice can speak; play() then explains why. */
+    @Volatile private var unspeakable: String? = null
+    /** Each chapter's detected language, so a mixed-language book switches voice language per chapter. */
+    @Volatile private var chapterLanguages: List<String> = emptyList()
     private val paused = MutableStateFlow(false)
 
     @Volatile private var track: AudioTrack? = null
@@ -206,11 +210,21 @@ class PlaybackEngine(
         val infos = loaded.map { c -> ChapterInfo(c.id, c.title, c.content.length, start).also { start += c.content.length } }
 
         val startOffset = if (chapterIndex != null) charOffset else position?.characterOffset ?: 0
-        val language = book.language.takeIf { LanguageDetector.isSupported(it) } ?: "en"
+        // The language always comes from the text itself, limited to what the voices speak.
+        val detected = withContext(Dispatchers.Default) {
+            val sample = loaded.joinToString(" ") { it.content.take(3000) }.take(20_000)
+            LanguageDetector.detect(sample, fallback = book.language.takeIf { LanguageDetector.isSupported(it) } ?: "en")
+        }
+        val language = detected.takeIf { LanguageDetector.isSupported(it) } ?: "en"
+        unspeakable = detected.takeIf { LanguageDetector.isUnspeakable(it) }
+        chapterLanguages = withContext(Dispatchers.Default) {
+            loaded.map { c -> LanguageDetector.detect(c.content, fallback = language).takeIf { LanguageDetector.isSupported(it) } ?: language }
+        }
+        if (detected != book.language) scope.launch { repository.setLanguage(book.id, detected) }
 
         _state.update {
             it.copy(
-                book = book,
+                book = book.copy(language = detected),
                 chapters = infos,
                 language = language,
                 status = PlayerStatus.Paused,
@@ -235,6 +249,8 @@ class PlaybackEngine(
         abandonFocus()
         prewarmJob?.cancel()
         chapters = emptyList()
+        unspeakable = null
+        chapterLanguages = emptyList()
         chunkCache.clear()
         _state.update { PlayerState(voice = it.voice, speed = it.speed) }
     }
@@ -347,14 +363,6 @@ class PlaybackEngine(
         restartIfActive()
     }
 
-    fun setLanguage(code: String) {
-        val book = _state.value.book ?: return
-        if (code == _state.value.language) return
-        _state.update { it.copy(language = code, book = book.copy(language = code)) }
-        scope.launch { repository.setLanguage(book.id, code) }
-        restartIfActive()
-    }
-
     /** Re-synthesizes from the current passage so a voice/language change is heard immediately. */
     private fun restartIfActive() {
         if (session?.isActive != true) return
@@ -409,6 +417,13 @@ class PlaybackEngine(
 
     private fun startSession(chapter: Int, chunk: Int) {
         stopSession()
+        unspeakable?.let { code ->
+            val name = java.util.Locale.forLanguageTag(code).displayLanguage.ifBlank { code }
+            _state.update {
+                it.copy(status = PlayerStatus.Error, error = "The voices can't read $name yet. They speak 31 languages; $name isn't one of them.")
+            }
+            return
+        }
         paused.value = false
         val id = ++sessionId
         _state.update { it.copy(status = PlayerStatus.Buffering, error = null) }
@@ -479,7 +494,7 @@ class PlaybackEngine(
                 val chunks = chunksFor(c)
                 val from = if (c == startChapter) startChunk else 0
                 for (k in from until chunks.size) {
-                    val audio = tts.synthesize(chunks[k].text, voice, 1f, language)
+                    val audio = tts.synthesize(chunks[k].text, voice, 1f, chapterLanguages.getOrNull(c) ?: language)
                     if (audio == null || audio.samples.isEmpty()) {
                         if (++failures >= 3) throw IllegalStateException("The voice engine stopped responding.")
                         continue

@@ -23,15 +23,18 @@ object LanguageDetector {
         "tr" to setOf("ve", "bir", "bu", "da", "de", "için", "ile", "çok", "ne", "gibi", "daha", "olarak", "ama", "her"),
         "sv" to setOf("och", "att", "det", "som", "en", "på", "är", "av", "för", "med", "till", "den", "inte", "har"),
         "da" to setOf("og", "at", "det", "er", "en", "til", "på", "som", "med", "af", "for", "ikke", "der", "den"),
-        "no" to setOf("og", "i", "det", "er", "som", "til", "på", "en", "av", "for", "med", "ikke", "har", "jeg"),
         "fi" to setOf("ja", "on", "ei", "että", "se", "oli", "hän", "mutta", "kun", "niin", "ovat", "myös", "tai"),
         "cs" to setOf("a", "se", "na", "je", "že", "v", "to", "s", "z", "do", "jsou", "jako", "ale", "pro"),
         "ro" to setOf("și", "în", "de", "la", "cu", "a", "nu", "este", "pe", "o", "un", "care", "mai", "din"),
+        "hr" to setOf("i", "je", "u", "se", "na", "da", "su", "za", "od", "koji", "ali", "kao", "što", "nije", "bio"),
+        "sl" to setOf("in", "je", "v", "se", "na", "da", "za", "so", "ki", "pa", "ne", "tudi", "bi", "kot", "ali"),
+        "sk" to setOf("a", "je", "sa", "na", "v", "že", "to", "nie", "som", "aj", "ako", "ale", "pre", "by", "bol"),
+        "et" to setOf("ja", "on", "ei", "et", "see", "ka", "oli", "kui", "mis", "aga", "ta", "nii", "veel", "siis"),
+        "lt" to setOf("ir", "kad", "yra", "į", "su", "tai", "bet", "ne", "kaip", "buvo", "jis", "jo", "iš", "dar"),
+        "lv" to setOf("un", "ir", "ka", "uz", "ar", "no", "par", "bet", "kā", "arī", "tas", "bija", "lai", "vai"),
         "hu" to setOf("a", "az", "és", "hogy", "nem", "is", "egy", "van", "meg", "már", "csak", "de", "ez"),
         "vi" to setOf("và", "của", "là", "có", "không", "được", "những", "một", "các", "trong", "người", "cho"),
         "id" to setOf("yang", "dan", "di", "ini", "itu", "dengan", "untuk", "tidak", "dari", "dalam", "akan", "pada"),
-        "tl" to setOf("ang", "ng", "sa", "na", "at", "mga", "ay", "hindi", "ko", "siya", "niya", "ito"),
-        "sw" to setOf("na", "ya", "wa", "kwa", "ni", "za", "katika", "la", "kuwa", "hiyo", "lakini", "sana"),
     )
 
     private val wordRegex = Regex("""\p{L}+""")
@@ -45,7 +48,6 @@ object LanguageDetector {
         val scores = stopwords.mapValues { (_, set) -> words.count { it in set } }
         val best = scores.maxByOrNull { it.value } ?: return fallback
         if (best.value < words.size * 0.04) return fallback
-        // Malay and Indonesian share most function words; prefer Indonesian.
         return best.key
     }
 
@@ -65,7 +67,12 @@ object LanguageDetector {
         val best = Script.entries.maxByOrNull { counts[it.ordinal] } ?: return null
         if (counts[best.ordinal] < letters * 0.3) return null
         return when (best) {
-            Script.CYRILLIC -> if (text.count { it in "іїєґІЇЄҐ" } > 3) "uk" else "ru"
+            Script.CYRILLIC -> when {
+                text.count { it in "іїєґІЇЄҐ" } > 3 -> "uk"
+                // Bulgarian writes ъ as a vowel and has no ы or э.
+                text.count { it == 'ъ' } > letters * 0.01 && text.none { it in "ыэЫЭ" } -> "bg"
+                else -> "ru"
+            }
             else -> best.code
         }
     }
@@ -98,4 +105,31 @@ object LanguageDetector {
     }
 
     fun isSupported(code: String) = TtsLanguage.fromCodeOrNull(code) != null
+
+    /**
+     * True for languages written in a script no voice can pronounce (Bengali, Chinese, Thai).
+     * Unsupported Latin-script languages are still read, with the English voice.
+     */
+    /**
+     * The voice language for a book, from its text and (for EPUBs) its declared language.
+     * Throws [com.readmee.app.pdf.UnsupportedLanguageException] when the book is clearly in a
+     * language the voices can't speak.
+     */
+    fun bookLanguage(text: String, declared: String?): String {
+        val detected = detect(text, fallback = "")
+        if (detected.isNotEmpty() && !isSupported(detected)) {
+            throw com.readmee.app.pdf.UnsupportedLanguageException(detected)
+        }
+        val meta = declared?.lowercase()?.substringBefore('-')?.takeIf { it.length in 2..3 }
+        return when {
+            meta != null && isSupported(meta) -> meta
+            detected.isNotEmpty() -> detected
+            meta != null && meta !in setOf("und", "mul", "zxx", "mis") &&
+                java.util.Locale.forLanguageTag(meta).displayLanguage.let { it.isNotEmpty() && it != meta } ->
+                throw com.readmee.app.pdf.UnsupportedLanguageException(meta)
+            else -> "en"
+        }
+    }
+
+    fun isUnspeakable(code: String) = !isSupported(code) && code in Script.entries.map { it.code }
 }

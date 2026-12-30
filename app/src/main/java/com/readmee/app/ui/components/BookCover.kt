@@ -48,7 +48,7 @@ private val coverCache = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
 
-/** A book's cover: the PDF's first page, or a generated cloth-bound cover. */
+/** A book's cover: the EPUB's cover image or PDF's first page, else a generated cloth-bound cover. */
 @Composable
 fun BookCover(
     book: Book,

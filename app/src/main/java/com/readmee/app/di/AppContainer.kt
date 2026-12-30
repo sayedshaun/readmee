@@ -5,6 +5,9 @@ import androidx.room.Room
 import com.readmee.app.data.local.ReadMeeDatabase
 import com.readmee.app.data.repository.BookRepository
 import com.readmee.app.data.settings.SettingsRepository
+import com.readmee.app.ocr.OcrModels
+import com.readmee.app.ocr.OcrPageReader
+import com.readmee.app.pdf.EpubTextExtractor
 import com.readmee.app.pdf.PdfBoxTextExtractor
 import com.readmee.app.pdf.PdfTextExtractor
 import com.readmee.app.playback.PlaybackEngine
@@ -34,7 +37,11 @@ class AppContainer(context: Context) {
 
     val settings: SettingsRepository by lazy { SettingsRepository(appContext) }
 
-    private val pdfExtractor: PdfTextExtractor by lazy { PdfBoxTextExtractor(appContext) }
+    val ocrModels: OcrModels by lazy { OcrModels(appContext) }
+
+    private val pdfExtractor: PdfTextExtractor by lazy {
+        PdfBoxTextExtractor(appContext, OcrPageReader(ocrModels))
+    }
 
     val bookRepository: BookRepository by lazy {
         BookRepository(
@@ -42,6 +49,7 @@ class AppContainer(context: Context) {
             chapterDao = database.chapterDao(),
             positionDao = database.playbackPositionDao(),
             pdfExtractor = pdfExtractor,
+            epubExtractor = EpubTextExtractor(),
             filesDir = appContext.filesDir,
         )
     }
