@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReadMee: listen to any PDF or EPUB on Android</title>
+<meta name="description" content="ReadMee is an open source Android app that reads PDFs, scanned books and EPUBs aloud in a natural voice, on your phone.">
+<meta property="og:title" content="ReadMee">
+<meta property="og:description" content="An Android app that reads your PDFs and EPUBs aloud, on your phone.">
+<meta name="theme-color" content="#22335F">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Literata;src:url(fonts/literata.woff2) format("woff2");font-weight:200 900;font-display:swap}
+:root{--ink:#22335F;--deep:#182548;--rule:#465A8E;--text:#E9EEFB;--soft:#B6C7F5;--amber:#F1BB78;--on-amber:#2B1700}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding:2rem 0 9rem;scroll-behavior:smooth;background:var(--ink)}
+body{font:400 1.1875rem/1.65 Literata,Georgia,serif;font-optical-sizing:auto;color:var(--text);padding-bottom:8rem;overflow-wrap:break-word}
+a{color:var(--amber);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+.page{max-width:72rem;margin:auto;padding:2.5rem clamp(1.25rem,5vw,4rem);display:grid;grid-template-columns:13rem minmax(0,1fr);column-gap:clamp(2rem,6vw,6rem)}
+aside{position:sticky;top:2.5rem;align-self:start}
+.brand{display:flex;align-items:center;gap:.75rem;font-size:1.375rem;font-weight:600;margin-bottom:2.5rem}
+.brand img{width:3rem;height:3rem}
+nav a{display:block;padding:.35rem 0;font-size:1rem;color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--text)}
+nav a[aria-current]{color:var(--amber)}
+h1{font-size:clamp(2.6rem,7.2vw,5.5rem);line-height:1.08;letter-spacing:-.025em;font-weight:500;text-wrap:balance}
+.lead{font-size:clamp(1.25rem,2.2vw,1.5rem);line-height:1.5;margin-top:2rem;max-width:36rem}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.75rem;margin-top:2.25rem}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.start{background:var(--amber);color:var(--on-amber);font-weight:600;padding:.8rem 1.6rem;border-radius:2rem}
+.start:hover{background:#FFD09A}
+.note{font-size:1rem;color:var(--soft);margin-top:1.25rem;max-width:36rem}
+section{padding-top:clamp(4.5rem,10vw,8rem)}
+h2{font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.2;letter-spacing:-.015em;font-weight:500;margin-bottom:1.25rem;text-wrap:balance}
+section p{max-width:38rem}
+section p+p{margin-top:1.1rem}
+.langs{list-style:none;padding:0;margin-top:2rem;display:flex;flex-wrap:wrap;gap:.35rem 1.4rem;font-size:clamp(1.25rem,2.5vw,1.7rem);line-height:1.5;color:var(--soft)}
+pre{background:var(--deep);padding:1.25rem 1.5rem;margin:1.75rem 0;overflow-x:auto;border-radius:.5rem;font:1rem/1.7 ui-monospace,Menlo,Consolas,monospace;max-width:42rem}
+.s{cursor:pointer;border-radius:.15em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.s:hover{background:#34497D}
+.s.on{background:var(--amber);color:var(--on-amber);box-shadow:0 0 0 .12em var(--amber)}
+.player{position:fixed;inset:auto 0 0;background:var(--deep);border-top:1px solid var(--rule)}
+.bar{height:3px;background:var(--amber);transform-origin:0;transform:scaleX(0)}
+.controls{max-width:72rem;margin:auto;padding:.7rem clamp(1.25rem,5vw,4rem);display:flex;align-items:center;gap:.5rem}
+.controls button{min-width:2.75rem;height:2.75rem;border-radius:2rem;display:grid;place-items:center;font-size:1rem}
+.controls button:hover{background:#34497D}
+.controls #play{background:var(--amber);color:var(--on-amber);width:3.25rem;height:3.25rem}
+.controls svg{width:1.4rem;height:1.4rem;fill:currentColor}
+#status{flex:1;min-width:0;margin-left:.75rem;font-size:1rem;line-height:1.35;color:var(--soft)}
+.no-js .player,.no-js .start{display:none}
+@media(max-width:52rem){.page{display:block;padding-top:1.5rem}aside{position:static}nav{display:none}.brand{margin-bottom:3rem}#status{font-size:.875rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body class="no-js">
+<div class="page">
+<aside>
+  <div class="brand"><img src="icon.svg" alt="">ReadMee</div>
+  <nav aria-label="Contents">
+    <a href="#listen">Start</a>
+    <a href="#follow">Following along</a>
+    <a href="#books">Books it can read</a>
+    <a href="#private">Privacy</a>
+    <a href="#voices">Voices and languages</a>
+    <a href="#install">Getting it</a>
+  </nav>
+</aside>
+<main>
+  <header id="listen" data-chapter>
+    <h1 data-read>Your books can read themselves to you.</h1>
+    <p class="lead" data-read>ReadMee is an Android app that turns PDFs and EPUBs into audio. It speaks in a natural voice, and it does the work on your phone.</p>
+    <div class="act"><button class="start" id="start">Read this page to me</button><a href="https://github.com/sayedshaun/readmee">View the code on GitHub</a></div>
+    <p class="note">This page uses your browser’s built-in voice. The app has its own, which sounds different.</p>
+  </header>
+  <section id="follow" data-chapter>
+    <h2 data-read>Follow along, or put the phone away.</h2>
+    <p data-read>The sentence being read is highlighted, and the text scrolls to keep up. Tap any line to jump there.</p>
+    <p data-read>When you would rather just listen, playback carries on with the screen off. Use the lock screen, your headphones or Bluetooth controls to pause and skip.</p>
+    <p data-read>Set the speed from half to triple without changing the pitch. A sleep timer fades the voice out after a few minutes or at the end of the chapter. Every book opens where you stopped.</p>
+  </section>
+  <section id="books" data-chapter>
+    <h2 data-read>Even the scanned ones.</h2>
+    <p data-read>Some PDFs are only photographs of pages. ReadMee recognizes the text in them on your phone and works out the language by itself.</p>
+    <p data-read>Chapters come from the book’s own contents when it has them. Otherwise ReadMee looks for chapter headings in a PDF, or splits it into even sections.</p>
+    <p data-read>Add a book from inside the app, or share it from your files, browser or email. Password-protected PDFs and copy-protected EPUBs can’t be opened.</p>
+  </section>
+  <section id="private" data-chapter>
+    <h2 data-read>Your reading stays your business.</h2>
+    <p data-read>There is no account, and ReadMee has no server to send your books to. Speech and text recognition both run on the device.</p>
+    <p data-read>The app goes online to download its models. The voice is about 145 megabytes, once. Text recognition starts at about 31 megabytes, and only downloads when you add a scanned book. After that, it works offline.</p>
+  </section>
+  <section id="voices" data-chapter>
+    <h2 data-read>Ten voices, thirty-one languages.</h2>
+    <p data-read>Choose from five female and five male voices. ReadMee detects the language of each book when you add it.</p>
+    <ul class="langs">
+<li lang="en">English<li lang="ar">العربية<li lang="bg">Български<li lang="hr">Hrvatski<li lang="cs">Čeština<li lang="da">Dansk<li lang="nl">Nederlands<li lang="et">Eesti<li lang="fi">Suomi<li lang="fr">Français<li lang="de">Deutsch<li lang="el">Ελληνικά<li lang="hi">हिन्दी<li lang="hu">Magyar<li lang="id">Bahasa Indonesia<li lang="it">Italiano<li lang="ja">日本語<li lang="ko">한국어<li lang="lv">Latviešu<li lang="lt">Lietuvių<li lang="pl">Polski<li lang="pt">Português<li lang="ro">Română<li lang="ru">Русский<li lang="sk">Slovenčina<li lang="sl">Slovenščina<li lang="es">Español<li lang="sv">Svenska<li lang="tr">Türkçe<li lang="uk">Українська<li lang="vi">Tiếng Việt
+    </ul>
+  </section>
+  <section id="install" data-chapter>
+    <h2 data-read>Build it and start listening.</h2>
+    <p data-read>ReadMee runs on Android 8 and newer. There is no packaged download yet, so for now you build it from the source code.</p>
+<pre tabindex="0"><code>git clone https://github.com/sayedshaun/readmee.git
+cd readmee
+./gradlew installDebug</code></pre>
+    <p><a href="https://github.com/sayedshaun/readmee">Get the code and setup steps on GitHub</a></p>
+    <p class="note">Speech by Supertonic 3 through sherpa-onnx. Text recognition by PaddleOCR.</p>
+  </section>
+</main>
+</div>
+<div class="player" role="region" aria-label="Page reader">
+  <div class="bar" id="bar"></div>
+  <div class="controls">
+    <button id="prev" aria-label="Previous sentence"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="glyph" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+    <button id="next" aria-label="Next sentence"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+    <button id="speed" aria-label="Speed 1×">1×</button>
+    <div id="status">Tap any sentence to start there.</div>
+  </div>
+</div>
+<script>
+(() => {
+  document.body.classList.remove('no-js');
+  const $ = id => document.getElementById(id);
+  const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z';
+  const speeds = [1, 1.2, 1.5, 2, 0.8];
+  const synth = window.speechSynthesis;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const list = [];
+  let at = 0, playing = false, run = 0, timer = 0, speed = 0, silent = !synth, utterance;
+
+  document.querySelectorAll('[data-read]').forEach(el => {
+    const parts = el.textContent.trim().split(/(?<=[.!?])\s+/);
+    el.textContent = '';
+    parts.forEach((text, i) => {
+      if (i) el.append(' ');
+      const s = document.createElement('span');
+      s.className = 's'; s.textContent = text;
+      const n = list.push(s) - 1;
+      s.onclick = () => { if (!String(getSelection())) go(n, true); };
+      el.append(s);
+    });
+  });
+
+  const links = [...document.querySelectorAll('nav a')];
+  const mark = id => links.forEach(a =>
+    a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+
+  function stop() { run++; clearTimeout(timer); if (synth) synth.cancel(); }
+
+  function show() {
+    list.forEach((s, i) => s.classList.toggle('on', i === at));
+    $('bar').style.transform = `scaleX(${(at + 1) / list.length})`;
+    const r = list[at].getBoundingClientRect();
+    if (r.top < 60 || r.bottom > innerHeight - 140)
+      list[at].scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  function ui(message) {
+    $('glyph').setAttribute('d', playing ? PAUSE : PLAY);
+    $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    $('start').textContent = playing ? 'Pause' : 'Read this page to me';
+    $('status').textContent = message || (playing
+      ? (silent ? 'Your browser has no voice, so this is silent.' : 'Reading with your browser’s voice.')
+      : 'Paused. Tap any sentence to start there.');
+  }
+
+  function done(id) {
+    if (id !== run) return;
+    if (at < list.length - 1) { at++; speak(); }
+    else { playing = false; at = 0; list.forEach(s => s.classList.remove('on')); ui('That’s the whole page.'); }
+  }
+
+  function speak() {
+    stop();
+    const id = run, text = list[at].textContent, rate = speeds[speed];
+    const quietly = () => { timer = setTimeout(() => done(id), Math.max(1200, text.length * 65 / rate)); };
+    show();
+    if (silent) { ui(); quietly(); return; }
+    ui();
+    const u = utterance = new SpeechSynthesisUtterance(text); // kept referenced so it isn't collected mid-sentence
+    const voices = synth.getVoices().filter(v => v.lang.startsWith('en'));
+    const voice = voices.find(v => v.localService && v.default) || voices.find(v => v.localService) || voices[0];
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : 'en-US'; u.rate = rate;
+    const fallBack = () => { if (id !== run) return; silent = true; speak(); };
+    u.onstart = () => { if (id === run) clearTimeout(timer); };
+    u.onend = () => done(id);
+    u.onerror = fallBack;
+    timer = setTimeout(fallBack, 4000); // some browsers never report a missing voice
+    synth.speak(u);
+  }
+
+  function go(n, start) {
+    at = Math.min(list.length - 1, Math.max(0, n));
+    if (start) playing = true;
+    if (playing) speak(); else show();
+  }
+  function toggle() {
+    playing = !playing;
+    if (playing) speak(); else { stop(); ui(); }
+  }
+
+  $('play').onclick = $('start').onclick = toggle;
+  $('prev').onclick = () => go(at - 1);
+  $('next').onclick = () => go(at + 1);
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length;
+    $('speed').textContent = speeds[speed] + '×';
+    $('speed').setAttribute('aria-label', 'Speed ' + speeds[speed] + '×');
+    if (playing) speak();
+  };
+  addEventListener('pagehide', stop);
+  if (synth) synth.getVoices();
+
+  const spy = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && mark(e.target.id)),
+    { rootMargin: '-30% 0px -60%' });
+  document.querySelectorAll('[data-chapter]').forEach(el => spy.observe(el));
+})();
+</script>
+</body>
+</html>
