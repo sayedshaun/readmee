@@ -1,0 +1,2 @@
+# ONNX Runtime headers from Microsoft: leave them out of GitHub language stats.
+app/src/main/cpp/include/** linguist-vendored
